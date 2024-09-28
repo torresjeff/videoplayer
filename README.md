@@ -8,3 +8,16 @@ brew install ffmpeg
 ```bash
 brew install pkg-config
 ```
+
+
+# Building
+From the root of the CMake project:
+```bash
+mkdir build
+cd build
+cmake ..
+make
+```
+
+# Running
+Binaries will be placed in `build/bin`
