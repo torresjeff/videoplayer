@@ -1,6 +1,10 @@
 #include <iostream>
+#include <Decoder/decoder.h>
 
 int main() {
-    std::cout << "Hello, World!" << std::endl;
+    Decoder d;
+    std::cout << "Decoder state before init: " << d.getState() << std::endl;
+    d.initialize();
+    std::cout << "Decoder state after init: " << d.getState() << std::endl;
     return 0;
 }

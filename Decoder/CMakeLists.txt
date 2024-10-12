@@ -19,15 +19,33 @@ target_include_directories(decoder PUBLIC
     ${FFMPEG_INCLUDE_DIRS}
 )
 
-
-##### EXECUTABLE FOR TESTING #####
-add_executable(decoder_test
-    src/main.cpp
-)
-target_link_libraries(decoder_test PRIVATE
+set(DECODING_LIBRARIES
     decoder
     PkgConfig::FFMPEG
 )
-set_target_properties(decoder_test PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin"
+
+##### EXECUTABLE FOR TESTING #####
+
+### PRINT FRAME METADATA ###
+add_executable(framedata
+    src/framedata/main.cpp
+)
+target_link_libraries(framedata PRIVATE
+    ${DECODING_LIBRARIES}
+)
+
+set(OUTPUT_BIN_DIR "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin")
+set_target_properties(framedata PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
+)
+
+### TRANSCODE VIDEO ###
+add_executable(transmux
+        src/transmux/main.cpp
+)
+target_link_libraries(transmux PRIVATE
+    ${DECODING_LIBRARIES}
+)
+set_target_properties(transmux PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
 )
