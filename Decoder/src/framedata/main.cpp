@@ -84,7 +84,7 @@ int main(int argc, char* argv[]) {
                 }
 
                 // Print basic frame properties
-                std::cout << "Frame " << codecContext->frame_number
+                std::cout << "Frame " << codecContext->frame_num
                     << " (type=" << av_get_picture_type_char(frame->pict_type)
                     << ", size=" << frame->pkt_size
                     << " bytes) pts " << frame->pts

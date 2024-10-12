@@ -137,8 +137,6 @@ int main(int argc, char* argv[]) {
         return 13;
     }
 
-
-
     // Allocate frame and packet
     // A packet stores compressed data. This is what's passed as input to a decoder. Typically, demuxing produces packets.
     // For video it typically contains one compressed frame. For audio it may contain several compressed frames.
