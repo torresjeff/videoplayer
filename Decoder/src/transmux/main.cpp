@@ -72,7 +72,7 @@ int main(int argc, char* argv[]) {
 
     // Add video stream to output format context
     // TODO: pass in the codec here? Though according to the documentation the codec parameter is unused
-    AVStream* outputVideoStream = avformat_new_stream(outputFormatContext, nullptr);
+    AVStream* outputVideoStream = avformat_new_stream(outputFormatContext, decoder);
     if (!outputVideoStream) {
         std::cerr << "Could not allocate output stream" << std::endl;
         return 7;
@@ -94,7 +94,9 @@ int main(int argc, char* argv[]) {
 
 
     // Find the encoder for output
-    const AVCodec*  encoder = avcodec_find_encoder(outputFormatContext->oformat->video_codec);
+    std::cout << "outputFormatContext->oformat->video_codec = " << outputFormatContext->oformat->video_codec << std::endl;
+    std::cout << "AV_CODEC_ID_H264 = " << AV_CODEC_ID_H264 << std::endl;
+    const AVCodec*  encoder = avcodec_find_encoder(outputFormatContext->oformat->video_codec/*AV_CODEC_ID_H264*/);
     if (!encoder) {
         std::cerr << "Could not find encoder for '" << avcodec_get_name(outputFormatContext->oformat->video_codec) << "'" << std::endl;
         return 11;
@@ -120,8 +122,8 @@ int main(int argc, char* argv[]) {
     encoderContext->width = decoderContext->width;
     encoderContext->height = decoderContext->height;
     encoderContext->pix_fmt = encoder->pix_fmts ? encoder->pix_fmts[0] : decoderContext->pix_fmt;
+//    encoderContext->time_base = av_inv_q(decoder_ctx->framerate);
     avcodec_parameters_to_context(encoderContext, decoderParams);
-    // encoderContext->time_base = av_inv_q(decoder_ctx->framerate);
 
     // Write output file header
     if (avformat_write_header(outputFormatContext, nullptr) < 0) {
