@@ -14,5 +14,9 @@ pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET
     libswscale
 )
 
+pkg_check_modules(SDL2 REQUIRED
+    sdl2
+)
+
 add_subdirectory(Decoder)
 add_subdirectory(UI)

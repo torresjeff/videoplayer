@@ -19,9 +19,13 @@ target_include_directories(decoder PUBLIC
     ${FFMPEG_INCLUDE_DIRS}
 )
 
-set(DECODING_LIBRARIES
+set(DECODER_LIBRARIES
     decoder
     PkgConfig::FFMPEG
+)
+
+set(DECODER_INCLUDE_DIRS
+    "include/"
 )
 
 ##### EXECUTABLE FOR TESTING #####
@@ -31,7 +35,7 @@ add_executable(framedata
     src/framedata/main.cpp
 )
 target_link_libraries(framedata PRIVATE
-    ${DECODING_LIBRARIES}
+    ${DECODER_LIBRARIES}
 )
 
 set(OUTPUT_BIN_DIR "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin")
@@ -44,7 +48,7 @@ add_executable(transmux
         src/transmux/main.cpp
 )
 target_link_libraries(transmux PRIVATE
-    ${DECODING_LIBRARIES}
+    ${DECODER_LIBRARIES}
 )
 set_target_properties(transmux PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
