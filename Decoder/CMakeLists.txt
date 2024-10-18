@@ -1,9 +1,9 @@
 set(DECODER_HEADERS
-    "include/Decoder/decoder.h"
+    "include/Decoder/Decoder.h"
 )
 
 set(DECODER_SRC
-    "src/decoder.cpp"
+    "src/Decoder.cpp"
 )
 
 add_library(decoder STATIC

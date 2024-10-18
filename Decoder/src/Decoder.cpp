@@ -1,4 +1,4 @@
-#include "Decoder/decoder.h"
+#include "Decoder/Decoder.h"
 
 Decoder::Decoder() {}
 

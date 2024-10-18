@@ -1,10 +1,10 @@
 #include <iostream>
-#include <Decoder/decoder.h>
+
+#include <UI/Window.h>
 
 int main() {
-    Decoder d;
-    std::cout << "Decoder state before init: " << d.getState() << std::endl;
-    d.initialize();
-    std::cout << "Decoder state after init: " << d.getState() << std::endl;
+    Window w("Video player", 1024, 768);
+    w.Poll();
+
     return 0;
 }
