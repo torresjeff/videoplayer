@@ -50,7 +50,7 @@ Window::~Window() {
 }
 
 void Window::Poll() {
-    SDL_Delay(10);
+    SDL_Delay(100);
 
     // SDL_Event used to handle quit event on Ctrl + C
     SDL_Event event;

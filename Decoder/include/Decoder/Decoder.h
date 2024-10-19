@@ -15,7 +15,9 @@ class SwsContext;
 
 class Decoder {
 public:
+    explicit Decoder(std::string uri);
     Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks);
+
     ~Decoder();
 
     /**
@@ -30,6 +32,8 @@ public:
     void Start();
 
     void Stop();
+
+    void SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler);
 
 private:
     enum CodecState {

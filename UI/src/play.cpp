@@ -13,13 +13,13 @@ public:
     PlaybackCallbackHandler(Window* w) : mWindow(w) {}
 
     void onVideoSample(VideoSample videoSample) {
-        std::cout << "Received frame. "
-                << "Frame type: " << videoSample.GetPictureTypeChar()
-                << ", key frame: " << videoSample.keyFrame
-                << ", PTS: " << videoSample.pts
-                << ", width: " << videoSample.width
-                << ", height: " << videoSample.height
-                << std::endl;
+//        std::cout << "Received frame. "
+//                << "Frame type: " << videoSample.GetPictureTypeChar()
+//                << ", key frame: " << videoSample.keyFrame
+//                << ", PTS: " << videoSample.pts
+//                << ", width: " << videoSample.width
+//                << ", height: " << videoSample.height
+//                << std::endl;
 
         mWindow->QueueVideoSample(videoSample);
     }
@@ -32,20 +32,21 @@ private:
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: playground <path_to_video_file>" << std::endl;
+        std::cerr << "Usage: " << argv[0] << " <path_to_video_file>" << std::endl;
         return -1;
     }
 
-    Window window("Video player", 1024, 768);
 
-    Decoder decoder(
-            std::string(argv[1]),
-            std::make_shared<PlaybackCallbackHandler>(&window)
-    );
+    Decoder decoder(argv[1]);
     Format format;
     format.pixelFormat = PIXEL_FORMAT_YUV420P;
     decoder.Configure(format);
+
+    Window window("Video player", format.width, format.height);
+    decoder.SetPlaybackCallbackListener(std::make_shared<PlaybackCallbackHandler>(&window));
     std::cout << "playground: fps: " << format.fps << std::endl;
+    std::cout << "playground: width: " << format.width << std::endl;
+    std::cout << "playground: height: " << format.height << std::endl;
 
     std::thread decoderThread([&decoder]() {
         // Start decoding frames, we should receive them in the callbacks in PlaybackCallbackHandler

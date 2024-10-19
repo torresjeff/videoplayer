@@ -29,21 +29,21 @@ set(UI_LIBRARIES
 
 
 ### PLAYGROUND TO TEST OUT STUFF RELATED TO UI ###
-add_executable(playground
-        src/playground.cpp
+add_executable(play
+        src/play.cpp
 )
-target_include_directories(playground PUBLIC
+target_include_directories(play PUBLIC
         include
         ${SDL2_INCLUDE_DIRS}
 )
 
-target_link_libraries(playground PUBLIC
+target_link_libraries(play PUBLIC
         ui
         decoder
         SDL2::SDL2
 )
 
-set_target_properties(playground PROPERTIES
+set_target_properties(play PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin"
 )
 

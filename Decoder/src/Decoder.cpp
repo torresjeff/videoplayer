@@ -58,6 +58,8 @@ Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks)
     mCodecState.store(INITIALIZED);
 }
 
+Decoder::Decoder(std::string uri) : Decoder(std::move(uri), nullptr) {}
+
 Decoder::~Decoder() {
 
 }
@@ -76,6 +78,8 @@ void Decoder::Configure(Format& format) {
             nullptr);
 
     format.fps = av_q2d(mFormatContext->streams[mVideoStreamIndex]->r_frame_rate);
+    format.width = mCodecContext->width;
+    format.height = mCodecContext->height;
 
     if (mFormat == nullptr) {
         mFormat = new Format;
@@ -197,6 +201,9 @@ void Decoder::Stop() {
     mCodecState.store(STOPPED);
 }
 
+void Decoder::SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) {
+    mPlaybackCallbacks = std::move(playbackCallbackHandler);
+}
 
 AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat) {
     switch (pixelFormat) {
