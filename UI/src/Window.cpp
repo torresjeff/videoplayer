@@ -22,7 +22,7 @@ Window::Window(std::string title, int width, int height) : mTitle(std::move(titl
             SDL_WINDOWPOS_CENTERED,
             width,
             height,
-            SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI
+            SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_RESIZABLE
     );
     SDL_GL_SetSwapInterval(1);
 
@@ -50,7 +50,7 @@ Window::~Window() {
 }
 
 void Window::Poll() {
-    SDL_Delay(100);
+    SDL_Delay(1000 * 1/60); // 30fps
 
     // SDL_Event used to handle quit event on Ctrl + C
     SDL_Event event;

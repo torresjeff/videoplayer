@@ -1,12 +1,12 @@
 #include <iostream>
 #include <thread>
 
-#include "Decoder/Decoder.h"
-#include "Decoder/Format.h"
-#include "Decoder/IPlaybackCallbacks.h"
-#include "Decoder/Audio.h"
-#include "Decoder/Video.h"
-#include "UI/Window.h"
+#include <Decoder/Decoder.h>
+#include <Decoder/Format.h>
+#include <Decoder/IPlaybackCallbacks.h>
+#include <Decoder/Audio.h>
+#include <Decoder/Video.h>
+#include <UI/Window.h>
 
 class PlaybackCallbackHandler : public IPlaybackCallbacks {
 public:
@@ -35,7 +35,6 @@ int main(int argc, char** argv) {
         std::cerr << "Usage: " << argv[0] << " <path_to_video_file>" << std::endl;
         return -1;
     }
-
 
     Decoder decoder(argv[1]);
     Format format;

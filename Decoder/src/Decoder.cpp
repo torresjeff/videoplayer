@@ -61,7 +61,8 @@ Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks)
 Decoder::Decoder(std::string uri) : Decoder(std::move(uri), nullptr) {}
 
 Decoder::~Decoder() {
-
+    avcodec_free_context(&mCodecContext);
+    avformat_close_input(&mFormatContext);
 }
 
 void Decoder::Configure(Format& format) {
@@ -90,7 +91,7 @@ void Decoder::Configure(Format& format) {
 }
 
 void Decoder::Start() {
-    if (mFormat == nullptr) {
+    if (mCodecState.load() < CONFIGURED) {
         throw DecoderException("Start called without any configuration. Did you forget to call Configure()?");
     }
 
@@ -170,7 +171,6 @@ void Decoder::Start() {
 
                 if (mPlaybackCallbacks != nullptr) {
                     VideoSample videoSample;
-                    // TODO: I need to allocatre memory for data?
                     // TODO: what will happen to data? Is it freed by ffmpeg? We could still be pointing to it in the consumer side.
                     //  Probably have to copy the entire data.
                     std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.data));
@@ -193,6 +193,7 @@ void Decoder::Start() {
     Stop();
 
     av_freep(&buffer);
+    av_frame_free(&targetFrame);
     av_frame_free(&frame);
     av_packet_free(&packet);
 }

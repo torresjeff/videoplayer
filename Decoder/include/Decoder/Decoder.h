@@ -38,11 +38,11 @@ public:
 private:
     enum CodecState {
         UNKNOWN = -1,
+        ERROR,
         INITIALIZED,
         CONFIGURED,
-        RUNNING,
         STOPPED,
-        ERROR
+        RUNNING
     };
 
     std::string mUri;
