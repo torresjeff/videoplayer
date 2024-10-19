@@ -1,9 +1,13 @@
 set(DECODER_HEADERS
-    "include/Decoder/Decoder.h"
+        include/Decoder/Decoder.h
+        include/Decoder/Format.h
+        include/Decoder/IPlaybackCallbacks.h
+        include/Decoder/Video.h
+        include/Decoder/Audio.h
 )
 
 set(DECODER_SRC
-    "src/Decoder.cpp"
+        src/Decoder.cpp
 )
 
 add_library(decoder STATIC

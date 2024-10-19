@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
 
     const char* const inputFile = argv[1];
 
-    // Open input file and allocate format context
+    // Open input file and allocate mFormat context
     AVFormatContext* formatContext = nullptr;
     if (avformat_open_input(&formatContext, inputFile, nullptr, nullptr) < 0) {
         std::cerr << "Could not open input file: " << inputFile << std::endl;

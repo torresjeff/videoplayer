@@ -8,7 +8,7 @@ extern "C" {
 }
 
 /**
- * This program transmuxes from one container format to another. It only does so for video (no audio).
+ * This program transmuxes from one container mFormat to another. It only does so for video (no audio).
  */
 int main(int argc, char* argv[]) {
     if (argc < 3) {
@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
     const char* const inputFile = argv[1];
     const char* const outputFile = argv[2];
 
-    // Open input file and allocate format context
+    // Open input file and allocate mFormat context
     AVFormatContext* inputFormatContext = nullptr;
     if (avformat_open_input(&inputFormatContext, inputFile, nullptr, nullptr) < 0) {
         std::cerr << "Could not open input file: " << inputFile << std::endl;
@@ -62,7 +62,7 @@ int main(int argc, char* argv[]) {
         return 5;
     }
 
-    // Initialize output format context
+    // Initialize output mFormat context
     AVFormatContext* outputFormatContext = nullptr;
     avformat_alloc_output_context2(&outputFormatContext, nullptr, nullptr, outputFile);
     if (!outputFormatContext) {
@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
         return 6;
     }
 
-    // Add video stream to output format context
+    // Add video stream to output mFormat context
     // TODO: pass in the codec here? Though according to the documentation the codec parameter is unused
     AVStream* outputVideoStream = avformat_new_stream(outputFormatContext, decoder);
     if (!outputVideoStream) {

@@ -1,12 +1,67 @@
-#pragma once
-#include <functional>
+#ifndef VIDEODECODING_DECODER_H
+#define VIDEODECODING_DECODER_H
+
+#include <atomic>
+#include <exception>
+#include <utility>
+
+class Format;
+class IPlaybackCallbacks;
+
+class AVFormatContext;
+class AVCodecContext;
+class AVCodec;
+class SwsContext;
 
 class Decoder {
 public:
-    Decoder();
-    int initialize();
-    int getState();
+    Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks);
+    ~Decoder();
+
+    /**
+     * Specify certain configuration parameters that affect how the images are decoded.
+     *
+     * This method will populate the format.fps value, overwriting any value that's already there.
+     */
+    void Configure(Format& format);
+    /**
+     * Must call Configure prior to Start in order to initialize codec parameters.
+     */
+    void Start();
+
+    void Stop();
 
 private:
-    int mState = 0;
+    enum CodecState {
+        UNKNOWN = -1,
+        INITIALIZED,
+        CONFIGURED,
+        RUNNING,
+        STOPPED,
+        ERROR
+    };
+
+    std::string mUri;
+    std::shared_ptr<IPlaybackCallbacks> mPlaybackCallbacks;
+    Format* mFormat = nullptr;
+    std::atomic<CodecState> mCodecState = UNKNOWN;
+
+    AVFormatContext* mFormatContext = nullptr;
+    AVCodecContext* mCodecContext = nullptr;
+    const AVCodec* mCodec = nullptr;
+    int mVideoStreamIndex = 0;
+    SwsContext* mSwsContext = nullptr;
 };
+
+class DecoderException : public std::exception {
+public:
+    explicit DecoderException(std::string msg) : message(std::move(msg)) {}
+
+    const char* what() const noexcept override {
+        return message.c_str();
+    }
+private:
+    std::string message;
+};
+
+#endif //VIDEODECODING_DECODER_H
