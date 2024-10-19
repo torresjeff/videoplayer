@@ -30,7 +30,7 @@ set(UI_LIBRARIES
 
 ### PLAYGROUND TO TEST OUT STUFF RELATED TO UI ###
 add_executable(play
-        src/play.cpp
+        src/bin/play.cpp
 )
 target_include_directories(play PUBLIC
         include

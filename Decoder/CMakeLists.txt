@@ -32,11 +32,11 @@ set(DECODER_INCLUDE_DIRS
     "include/"
 )
 
-##### EXECUTABLE FOR TESTING #####
+##### EXECUTABLES FOR TESTING #####
 
 ### PRINT FRAME METADATA ###
 add_executable(framedata
-    src/framedata/main.cpp
+        src/bin/framedata.cpp
 )
 target_link_libraries(framedata PRIVATE
     ${DECODER_LIBRARIES}
@@ -49,7 +49,7 @@ set_target_properties(framedata PROPERTIES
 
 ### TRANSCODE VIDEO ###
 add_executable(transmux
-        src/transmux/main.cpp
+        src/bin/transmux.cpp
 )
 target_link_libraries(transmux PRIVATE
     ${DECODER_LIBRARIES}

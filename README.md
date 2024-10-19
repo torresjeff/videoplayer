@@ -6,7 +6,7 @@ brew install pkg-config
 
 ## FFmpeg 7
 ```bash
-brew install ffmpe@7
+brew install ffmpeg@7
 ```
 
 ## SDL2

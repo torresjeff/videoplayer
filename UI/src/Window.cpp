@@ -20,7 +20,7 @@ Window::Window(std::string title, int width, int height) : mTitle(std::move(titl
             title.c_str(),
             SDL_WINDOWPOS_CENTERED,
             SDL_WINDOWPOS_CENTERED,
-            width, // TODO: what happens with the video resolution? We won't know the resolution until we've loaded the codec context
+            width,
             height,
             SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI
     );
@@ -36,7 +36,7 @@ Window::Window(std::string title, int width, int height) : mTitle(std::move(titl
             mRenderer,
             SDL_PIXELFORMAT_YV12,
             SDL_TEXTUREACCESS_STREAMING,
-            width, // TODO: what happens with the video resolution?
+            width,
             height
     );
 
@@ -72,7 +72,7 @@ void Window::Poll() {
     SDL_Rect rect;
     rect.x = 0;
     rect.y = 0;
-    rect.w = mWidth; // TODO: what happens with the video resolution? This may be different from the Window resolution
+    rect.w = mWidth;
     rect.h = mHeight;
 
     auto nextVideoSample = mVideoSampleBuffer.pop_front();

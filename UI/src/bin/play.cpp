@@ -1,12 +1,12 @@
 #include <iostream>
 #include <thread>
 
-#include <Decoder/Decoder.h>
-#include <Decoder/Format.h>
-#include <Decoder/IPlaybackCallbacks.h>
-#include <Decoder/Audio.h>
-#include <Decoder/Video.h>
-#include <UI/Window.h>
+#include "Decoder/Decoder.h"
+#include "Decoder/Format.h"
+#include "Decoder/IPlaybackCallbacks.h"
+#include "Decoder/Audio.h"
+#include "Decoder/Video.h"
+#include "UI/Window.h"
 
 class PlaybackCallbackHandler : public IPlaybackCallbacks {
 public:
@@ -44,9 +44,9 @@ int main(int argc, char** argv) {
 
     Window window("Video player", format.width, format.height);
     decoder.SetPlaybackCallbackListener(std::make_shared<PlaybackCallbackHandler>(&window));
-    std::cout << "playground: fps: " << format.fps << std::endl;
-    std::cout << "playground: width: " << format.width << std::endl;
-    std::cout << "playground: height: " << format.height << std::endl;
+    std::cout << "play: fps: " << format.fps << std::endl;
+    std::cout << "play: width: " << format.width << std::endl;
+    std::cout << "play: height: " << format.height << std::endl;
 
     std::thread decoderThread([&decoder]() {
         // Start decoding frames, we should receive them in the callbacks in PlaybackCallbackHandler
