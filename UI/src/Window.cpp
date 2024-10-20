@@ -3,11 +3,9 @@
 
 #include <SDL2/SDL.h>
 
-#include <Decoder/Video.h>
-
 #include "UI/Window.h"
 
-Window::Window(std::string title, int width, int height) : mTitle(std::move(title)), mWidth(width), mHeight(height) {
+Window::Window(std::string title) : mTitle(std::move(title)) {
     int ret = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER);
     if (ret < 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL: %s", SDL_GetError());
@@ -20,31 +18,16 @@ Window::Window(std::string title, int width, int height) : mTitle(std::move(titl
             title.c_str(),
             SDL_WINDOWPOS_CENTERED,
             SDL_WINDOWPOS_CENTERED,
-            width,
-            height,
+            SDL_WINDOWPOS_UNDEFINED,
+            SDL_WINDOWPOS_UNDEFINED,
             SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_RESIZABLE
     );
     SDL_GL_SetSwapInterval(1);
-
-    mRenderer = SDL_CreateRenderer(
-            mWindow,
-            -1,
-            SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE
-    );
-
-    mTexture = SDL_CreateTexture(
-            mRenderer,
-            SDL_PIXELFORMAT_YV12,
-            SDL_TEXTUREACCESS_STREAMING,
-            width,
-            height
-    );
 
     mIsRunning = true;
 }
 
 Window::~Window() {
-    SDL_DestroyRenderer(mRenderer);
     SDL_DestroyWindow(mWindow);
     SDL_Quit();
 }
@@ -68,45 +51,28 @@ void Window::Poll() {
         mIsRunning = false;
         return;
     }
-
-    SDL_Rect rect;
-    rect.x = 0;
-    rect.y = 0;
-    rect.w = mWidth;
-    rect.h = mHeight;
-
-    auto nextVideoSample = mVideoSampleBuffer.pop_front();
-    if (!nextVideoSample.has_value()) {
-        return;
-    }
-
-    SDL_UpdateYUVTexture(
-            mTexture, // the texture to update
-            &rect, // a pointer to the rectangle of pixels to update, or NULL to update the entire texture
-            nextVideoSample.value().data[0], // the raw pixel data for the Y plane
-            nextVideoSample.value().lineSize[0], // the number of bytes between rows of pixel data for the Y plane
-            nextVideoSample.value().data[1], // the raw pixel data for the U plane
-            nextVideoSample.value().lineSize[1], // the number of bytes between rows of pixel data for the U plane
-            nextVideoSample.value().data[2], // the raw pixel data for the V plane
-            nextVideoSample.value().lineSize[2] // the number of bytes between rows of pixel data for the V plane
-            );
-
-    SDL_RenderClear(mRenderer);
-
-    SDL_RenderCopy(
-            mRenderer,
-            mTexture,
-            nullptr,
-            nullptr
-            );
-
-    SDL_RenderPresent(mRenderer);
 }
 
 bool Window::IsRunning() const {
     return mIsRunning;
 }
 
-void Window::QueueVideoSample(VideoSample videoSample) {
-    mVideoSampleBuffer.push_back(videoSample);
+void* Window::GetHandle() const {
+    return mWindow;
+}
+
+int Window::GetWidth() const {
+    int w, h;
+    SDL_GetWindowSize(mWindow, &w, &h);
+    return w;
+}
+
+int Window::GetHeight() const {
+    int w, h;
+    SDL_GetWindowSize(mWindow, &w, &h);
+    return h;
+}
+
+void Window::SetWindowSize(int width, int height) {
+    SDL_SetWindowSize(mWindow, width, height);
 }

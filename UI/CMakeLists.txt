@@ -2,10 +2,12 @@ find_package(SDL2 REQUIRED)
 
 set(UI_HEADERS
         include/UI/Window.h
+        include/UI/VideoRenderer.h
 )
 
 set(UI_SRC
         src/Window.cpp
+        src/VideoRenderer.cpp
 )
 
 add_library(ui STATIC
@@ -31,6 +33,7 @@ set(UI_LIBRARIES
 ### PLAYGROUND TO TEST OUT STUFF RELATED TO UI ###
 add_executable(play
         src/bin/play.cpp
+        src/bin/VideoPlayerApp.cpp
 )
 target_include_directories(play PUBLIC
         include
@@ -47,3 +50,13 @@ set_target_properties(play PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin"
 )
 
+# Info.plist file must be located where the binary is located for it to be picked up.
+set(INFO_PLIST_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist")
+
+add_custom_command(
+        TARGET play POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+        ${INFO_PLIST_SOURCE}
+        $<TARGET_FILE_DIR:play>/Info.plist
+        COMMENT "Copying Info.plist to executable directory"
+)

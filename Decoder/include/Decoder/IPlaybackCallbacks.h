@@ -1,6 +1,8 @@
 #ifndef VIDEODECODING_IPLAYBACKCALLBACKS_H
 #define VIDEODECODING_IPLAYBACKCALLBACKS_H
 
+#include <memory>
+
 class VideoSample;
 class AudioSample;
 
