@@ -33,9 +33,13 @@ private:
     std::shared_ptr<VideoRenderer> mVideoRenderer;
 };
 
-VideoPlayerWindow::VideoPlayerWindow(std::string title) : Window(std::move(title)) {}
+VideoPlayerWindow::VideoPlayerWindow(std::string title) : Window(std::move(title)) {
+}
 
-VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {}
+
+VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {
+    mPlayerWindow.BringToFront();
+}
 
 void VideoPlayerApp::Play(std::string uri) {
     Decoder decoder(uri);

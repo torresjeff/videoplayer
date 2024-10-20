@@ -8,8 +8,6 @@
 class VideoPlayerWindow : public Window {
 public:
     explicit VideoPlayerWindow(std::string title);
-
-private:
 };
 
 class VideoPlayerApp {

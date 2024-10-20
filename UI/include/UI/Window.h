@@ -15,6 +15,7 @@ public:
 
     void Poll();
     void SetWindowSize(int width, int height);
+    void BringToFront();
 
     bool IsRunning() const;
     int GetWidth() const;

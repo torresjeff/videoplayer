@@ -76,3 +76,7 @@ int Window::GetHeight() const {
 void Window::SetWindowSize(int width, int height) {
     SDL_SetWindowSize(mWindow, width, height);
 }
+
+void Window::BringToFront() {
+    SDL_RaiseWindow(mWindow);
+}

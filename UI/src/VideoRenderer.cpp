@@ -34,7 +34,12 @@ void VideoRenderer::QueueVideoSample(VideoSample videoSample) {
 
 void VideoRenderer::Start() {
     mIsRunning = true;
-    // Stop when we reach EOF. // TODO: signal EOF from decoder
+
+    // Allow buffering of video samples
+    SDL_Delay(100);
+
+    // Stop when we reach EOF.
+    // TODO: signal EOF from decoder
     while (mIsRunning) {
         SDL_Rect rect;
         rect.x = 0;
