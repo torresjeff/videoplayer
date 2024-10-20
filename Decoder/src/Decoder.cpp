@@ -126,9 +126,25 @@ void Decoder::Start() {
         throw DecoderException("Could not allocate target AVFrame!");
     }
 
-    // TODO: not sure I understand this!!
     av_image_fill_arrays(
+            // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
+            // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
+            // In the case of YUV420P pixel format, there are 3 planes (Y, U, and V), so data[0], data[1], and data[2] will be initialized.
+            // For example, for a 1920 x 1080 image with YUV420P pixel format:
+            // data[0] (Y/luma) = buffer --> data[0] will point to the beginning of `buffer`, where the Y plane's data will be written to when we decode the frames
+            //                              and convert them to the YUV420P pixel format.
+            // data[1] (U/chroma) = buffer + 1920*1080 --> since Y (luma) has full resolution in YUV420, it will take up an entire 1920*1080 bytes. Then the U plane
+            //                                          will start at: buffer + 1920*1080.
+            // data[2] (V/chroma) = buffer + 1920*1080 + 1920*1080/4 --> since U (chroma) is subsampled (4:2:0), then the U plane will take up less space than the Y plane.
+            //                                  Instead of taking up 1920*1080 bytes, it will take up 1920*1080/4 (a quarter of what luma uses). This is because in a 2x2
+            //                                  block of pixels, luma will need information for all 4 pixels (4 bytes of luma information), while chroma will be subsampled
+            //                                  and the same value is used for the 4 pixels, so it only needs 1 byte.
+            //                                  So in the end, data[2] will point to: buffer + resolution(Y) + resolution(U) = buffer + resolution(Y) + resolution(Y)/4
             targetFrame->data,
+            // The linesizes will depend on the pixel format. For example, for a 1920 x 1080 image with YUV420P pixel format:
+            // linesize[0] (Y/luma) = 1920 (luma uses full resolution)
+            // linesize[1] (U/chroma) = 960 (the chroma samples in YUV420 are grouped in two pixels horizontally, so they'll take up half of 1920)
+            // linesize[2] (V/chroma) = 960 (same as the U plane)
             targetFrame->linesize,
             buffer,
             mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
@@ -172,10 +188,13 @@ void Decoder::Start() {
                 if (mPlaybackCallbacks != nullptr) {
                     VideoSample videoSample;
                     // TODO: what will happen to data? Is it freed by ffmpeg? We could still be pointing to it in the consumer side.
-                    //  Probably have to copy the entire data.
+                    //  Probably have to copy the entire data. `data` will only be valid as long as `buffer` lives since it points to parts of it.
+                    //  Decoding will potentially (and most likely) finish before we're done rendering, and we'll free up the resources once we're
+                    //  decoding.
+                    // targetFrame doesn't contain valid data other than `data` and `linesize`
                     std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.data));
                     std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
-                    videoSample.pixelFormat = toPixelFormat(targetFrame->format);
+                    videoSample.pixelFormat = toPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;
                     videoSample.pts = frame->pts;
