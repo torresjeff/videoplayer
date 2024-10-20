@@ -1,7 +1,7 @@
 #ifndef VIDEODECODING_VIDEOPLAYERAPP_H
 #define VIDEODECODING_VIDEOPLAYERAPP_H
 
-#include <Decoder/Decoder.h>
+#include "Decoder/Decoder.h"
 
 #include "UI/Window.h"
 
@@ -18,7 +18,7 @@ public:
 
     void Play(std::string uri);
 private:
-    VideoPlayerWindow* mPlayerWindow;
+    VideoPlayerWindow mPlayerWindow;
 };
 
 

@@ -2,9 +2,9 @@
 #include <thread>
 #include <utility>
 
-#include <Decoder/Audio.h>
-#include <Decoder/IPlaybackCallbacks.h>
-#include <Decoder/Video.h>
+#include "Decoder/Audio.h"
+#include "Decoder/IPlaybackCallbacks.h"
+#include "Decoder/Video.h"
 
 #include "UI/VideoRenderer.h"
 
@@ -35,7 +35,7 @@ private:
 
 VideoPlayerWindow::VideoPlayerWindow(std::string title) : Window(std::move(title)) {}
 
-VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(new VideoPlayerWindow("Video player")) {}
+VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {}
 
 void VideoPlayerApp::Play(std::string uri) {
     Decoder decoder(uri);
@@ -43,9 +43,9 @@ void VideoPlayerApp::Play(std::string uri) {
     format.pixelFormat = PIXEL_FORMAT_YUV420P;
     decoder.Configure(format);
 
-    mPlayerWindow->SetWindowSize(format.width, format.height);
+    mPlayerWindow.SetWindowSize(format.width, format.height);
 
-    std::shared_ptr<VideoRenderer> videoRenderer = std::make_shared<VideoRenderer>(mPlayerWindow);
+    std::shared_ptr<VideoRenderer> videoRenderer = std::make_shared<VideoRenderer>(&mPlayerWindow);
     decoder.SetPlaybackCallbackListener(std::make_shared<PlaybackCallbackHandler>(videoRenderer));
     std::cout << "play: fps: " << format.fps << std::endl;
     std::cout << "play: width: " << format.width << std::endl;
@@ -60,8 +60,8 @@ void VideoPlayerApp::Play(std::string uri) {
         videoRenderer->Start();
     });
 
-    while (mPlayerWindow->IsRunning()) {
-        mPlayerWindow->Poll();
+    while (mPlayerWindow.IsRunning()) {
+        mPlayerWindow.Poll();
     }
 
     decoder.Stop();

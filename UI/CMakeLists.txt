@@ -32,8 +32,8 @@ set(UI_LIBRARIES
 
 ### PLAYGROUND TO TEST OUT STUFF RELATED TO UI ###
 add_executable(play
-        src/bin/play.cpp
-        src/bin/VideoPlayerApp.cpp
+        src/bin/play/main.cpp
+        src/bin/play/VideoPlayerApp.cpp
 )
 target_include_directories(play PUBLIC
         include
