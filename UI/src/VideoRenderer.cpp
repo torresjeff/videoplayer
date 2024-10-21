@@ -44,7 +44,7 @@ void ui::VideoRenderer::Start() {
     while (mIsRunning) {
         auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
         if (!nextVideoSampleOpt.has_value()) {
-//            std::cerr << "Buffer underrun has occured" << std::endl;
+            std::cerr << "Buffer underrun has occured" << std::endl;
             continue;
         }
 
@@ -60,7 +60,7 @@ void ui::VideoRenderer::Start() {
         //  For now, use a fixed value of 1/30 (30 fps).
 
         auto beforeDelay = std::chrono::steady_clock::now();
-        SDL_Delay(1000 * 1/60); // fixed 30 fps for now
+        SDL_Delay(1000 * 1/30); // fixed 30 fps for now
         auto afterDelay = std::chrono::steady_clock::now();
 
         std::cout << "Slept for " << std::chrono::duration_cast<std::chrono::milliseconds>(afterDelay - beforeDelay).count() << "ms" << std::endl;

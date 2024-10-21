@@ -187,13 +187,32 @@ void Decoder::Start() {
 
                 if (mPlaybackCallbacks != nullptr) {
                     VideoSample videoSample;
-                    // TODO: what will happen to data? Is it freed by ffmpeg? We could still be pointing to it in the consumer side.
-                    //  Probably have to copy the entire data. `data` will only be valid as long as `buffer` lives since it points to parts of it.
-                    //  Decoding will potentially (and most likely) finish before we're done rendering, and we'll free up the resources once we're
-                    //  decoding.
-                    // targetFrame doesn't contain valid data other than `data` and `linesize`
-                    std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.data));
-                    std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
+
+                    // If we assign `buffer` (which contains the image in the final pixel format we specified) to videoSample.image directly
+                    // instead of allocating new memory to copy the same image, we will keep overwriting the same buffer over and over when
+                    // we scale the image (with sws_scale above).
+                    // This will cause issues, since the client expects that the image data they receive won't be changing without them knowing.
+                    // If we passed the pointer to `buffer` (or targetFrame->data) directly, they could potentially use the data there to render.
+                    // If we keep overwriting the same `buffer` as we decode/scale (convert) every frame, then they'll see the image data
+                    // changing as fast as we decode, and if they're using that same data to render the frames onto the screen, they'll see
+                    // the video rendering as fast as we decode (which is normally faster than real time) instead of as fast as it should
+                    // be presented. (This happened to me while working on a VideoRenderer using this Decoder).
+                    // TODO: this must be freed. We could do it in the destructor, but then we'd have to create the videoSample on the heap
+                    //  so that it doesn't get automatically destructed once we reach the end of the scope. We really just need to transfer
+                    //  ownership of the data.
+                    videoSample.image = (uint8_t*) av_malloc(numBytes * sizeof(uint8_t));
+
+                    av_image_fill_arrays(
+                            videoSample.data,
+                            videoSample.lineSize,
+                            videoSample.image,
+                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                            mCodecContext->width,
+                            mCodecContext->height,
+                            32
+                    );
+                    std::memcpy(videoSample.image, buffer, numBytes * sizeof(uint8_t));
+
                     videoSample.pixelFormat = toPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;

@@ -50,6 +50,7 @@ struct VideoSample {
      * a vertically inverted iteration over image lines.
      */
     int lineSize[MAX_DATA_POINTERS];
+    uint8_t* image = nullptr;
     PixelFormat pixelFormat;
     int width;
     int height;
