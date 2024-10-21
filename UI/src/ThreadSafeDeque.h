@@ -20,9 +20,19 @@ public:
         deque.push_front(value);
     }
 
+    void push_front(T&& value) {
+        std::lock_guard<std::mutex> lock(mutex);
+        deque.push_front(std::move(value));
+    }
+
     void push_back(const T& value) {
         std::lock_guard<std::mutex> lock(mutex);
         deque.push_back(value);
+    }
+
+    void push_back(T&& value) {
+        std::lock_guard<std::mutex> lock(mutex);
+        deque.push_back(std::move(value));
     }
 
     std::optional<T> pop_front() {
@@ -30,9 +40,9 @@ public:
         if (deque.empty()) {
             return std::nullopt;
         }
-        T value = deque.front();
+        T value = std::move(deque.front());
         deque.pop_front();
-        return value;
+        return std::move(value);
     }
 
     std::optional<T> pop_back() {
@@ -40,9 +50,9 @@ public:
         if (deque.empty()) {
             return std::nullopt;
         }
-        T value = deque.back();
+        T value = std::move(deque.back());
         deque.pop_back();
-        return value;
+        return std::move(value);
     }
 
     bool empty() const {

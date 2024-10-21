@@ -56,6 +56,8 @@ struct VideoSample {
     int64_t pts;
     bool keyFrame;
     PictureType pictureType;
+    // If true, this sample indicates that it's the end of the stream
+    bool eof;
 
     char GetPictureTypeChar() {
         switch (pictureType) {

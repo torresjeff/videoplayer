@@ -30,7 +30,7 @@ ui::VideoRenderer::~VideoRenderer() {
 }
 
 void ui::VideoRenderer::QueueVideoSample(VideoSample videoSample) {
-    mVideoSampleBuffer.push_back(videoSample);
+    mVideoSampleBuffer.push_back(std::move(videoSample));
 }
 
 void ui::VideoRenderer::Start() {
@@ -42,16 +42,28 @@ void ui::VideoRenderer::Start() {
     // Stop when we reach EOF.
     // TODO: signal EOF from decoder
     while (mIsRunning) {
-        auto nextVideoSample = mVideoSampleBuffer.pop_front();
-        if (!nextVideoSample.has_value()) {
-            std::cerr << "Buffer underrun has occured" << std::endl;
+        auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
+        if (!nextVideoSampleOpt.has_value()) {
+//            std::cerr << "Buffer underrun has occured" << std::endl;
             continue;
         }
 
-        // TODO: check PTS and sleep for the appropriate time until we have to show the frame.
-        //  For now, use a fixed value.
+        auto nextVideoSample = nextVideoSampleOpt.value();
+        if (nextVideoSample.eof) {
+            std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
+            Stop();
+            return;
+        }
 
-        SDL_Delay(1000 * 1/30); // fixed 30 fps for now
+
+        // TODO: check PTS and sleep for the appropriate time until we have to show the frame.
+        //  For now, use a fixed value of 1/30 (30 fps).
+
+        auto beforeDelay = std::chrono::steady_clock::now();
+        SDL_Delay(1000 * 1/60); // fixed 30 fps for now
+        auto afterDelay = std::chrono::steady_clock::now();
+
+        std::cout << "Slept for " << std::chrono::duration_cast<std::chrono::milliseconds>(afterDelay - beforeDelay).count() << "ms" << std::endl;
 
         SDL_Rect rect;
         rect.x = 0;
@@ -60,7 +72,7 @@ void ui::VideoRenderer::Start() {
         rect.h = mWindow->GetHeight();
 
 
-        Render(nextVideoSample.value().data, nextVideoSample.value().lineSize, rect);
+        Render(nextVideoSample.data, nextVideoSample.lineSize, rect);
     }
 }
 

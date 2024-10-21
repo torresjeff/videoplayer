@@ -157,7 +157,7 @@ void Decoder::Start() {
     //  points where you can change the state. Improve this?
     mCodecState.store(RUNNING);
     // The codec state can be changed externally if a client invokes Stop().
-    while (av_read_frame(mFormatContext, packet) >= 0 && mCodecState.load() == RUNNING) {
+    while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
         if (packet->stream_index == mVideoStreamIndex) {
             ret = avcodec_send_packet(mCodecContext, packet);
             if (ret < 0) {
@@ -167,10 +167,10 @@ void Decoder::Start() {
             while (ret >= 0 && mCodecState.load() == RUNNING) {
                 ret = avcodec_receive_frame(mCodecContext, frame);
 
-                if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
+                if (ret == AVERROR(EAGAIN)) {
                     break;
                 } else if (ret < 0) {
-                    throw DecoderException("Error while decoding!");
+                        throw DecoderException("Error while decoding!");
                 }
 
                 // Convert the image into the format that we previously configured so that clients receive
@@ -200,12 +200,22 @@ void Decoder::Start() {
                     videoSample.pts = frame->pts;
                     videoSample.keyFrame = frame->key_frame == 1;
                     videoSample.pictureType = toPictureType(frame->pict_type);
+                    videoSample.eof = false;
                     mPlaybackCallbacks->onVideoSample(videoSample);
                 }
 
             }
         }
     }
+
+    if (ret == AVERROR_EOF) {
+        if (mPlaybackCallbacks != nullptr) {
+            VideoSample eof;
+            eof.eof = true;
+            mPlaybackCallbacks->onVideoSample(eof);
+        }
+    }
+
 
     std::cout << "Finished decoding" << std::endl;
 

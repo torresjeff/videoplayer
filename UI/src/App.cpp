@@ -27,7 +27,7 @@ void ui::App::Run() {
         // stored in the SDL_Event structure pointed to by event.
         SDL_PollEvent(&event);
 
-        // All drawing must occur in the main (UI) thread
+        // All rendering must occur in the main (UI) thread
         if (event.type == events::EVENT_DRAW_TEXTURE) {
             HandleDrawTexture(event);
         } else if (event.type == SDL_QUIT) {
@@ -64,6 +64,6 @@ void ui::App::HandleDrawTexture(const SDL_Event& event) const {
     SDL_RenderPresent(drawTextureEvent.renderer);
 
     // TODO: delete drawTextureEvent?
-//    delete &drawTextureEvent;
+    delete (EventDrawTexture*)event.user.data1;
 }
 
