@@ -1,8 +1,10 @@
 #ifndef VIDEODECODING_VIDEORENDERER_H
 #define VIDEODECODING_VIDEORENDERER_H
 
+#include <atomic>
 #include <chrono>
 #include <memory>
+
 #include <SDL_rect.h>
 
 #include "../../src/ThreadSafeDeque.h"
@@ -28,7 +30,7 @@ private:
     Window* mWindow;
     // This is where we buffer any decoded frames we receive from the Decoder, and we pop them when it's time to render the next frame.
     ThreadSafeDeque<VideoSample> mVideoSampleBuffer;
-    bool mIsRunning = false;
+    std::atomic<bool> mIsRunning = false;
 
     SDL_Renderer* mRenderer;
     SDL_Texture* mTexture;

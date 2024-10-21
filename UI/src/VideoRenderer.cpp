@@ -34,14 +34,12 @@ void ui::VideoRenderer::QueueVideoSample(VideoSample videoSample) {
 }
 
 void ui::VideoRenderer::Start() {
-    mIsRunning = true;
+    mIsRunning.store(true);
 
     // Allow buffering of video samples
     SDL_Delay(200);
 
-    // Stop when we reach EOF.
-    // TODO: signal EOF from decoder
-    while (mIsRunning) {
+    while (mIsRunning.load()) {
         auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
         if (!nextVideoSampleOpt.has_value()) {
             std::cerr << "Buffer underrun has occured" << std::endl;
@@ -77,11 +75,12 @@ void ui::VideoRenderer::Start() {
 }
 
 void ui::VideoRenderer::Stop() {
-    mIsRunning = false;
+    mIsRunning.store(false);
 }
 
 void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect) {
     // Rendering can only be done on the main thread, so queue up the job to render in the main thread
+    // TODO: using a unique_ptr would ensure we transfer ownership.
     auto* eventDrawTexture = new EventDrawTexture;
     eventDrawTexture->renderer = mRenderer;
     eventDrawTexture->texture = mTexture;
@@ -96,9 +95,6 @@ void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect
 
     // Push the custom event to the event queue
     SDL_PushEvent(&event);
-
-    // TODO: should this be deleted after rendering instead?
-//    delete eventDrawTexture;
 }
 
 
