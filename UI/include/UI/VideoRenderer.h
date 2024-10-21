@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <memory>
+#include <SDL_rect.h>
 
 #include "../../src/ThreadSafeDeque.h"
 
@@ -31,6 +32,8 @@ private:
 
     SDL_Renderer* mRenderer;
     SDL_Texture* mTexture;
+
+    void Render(uint8_t *pixelData[8], int lineSize[8], SDL_Rect rect);
 };
 
 }

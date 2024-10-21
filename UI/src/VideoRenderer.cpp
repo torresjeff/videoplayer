@@ -6,6 +6,7 @@
 
 #include "UI/Window.h"
 #include "UI/VideoRenderer.h"
+#include "Events.h"
 
 ui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
     mRenderer = SDL_CreateRenderer(
@@ -36,49 +37,56 @@ void ui::VideoRenderer::Start() {
     mIsRunning = true;
 
     // Allow buffering of video samples
-    SDL_Delay(100);
+    SDL_Delay(200);
 
     // Stop when we reach EOF.
     // TODO: signal EOF from decoder
     while (mIsRunning) {
-        SDL_Rect rect;
-        rect.x = 0;
-        rect.y = 0;
-        rect.w = mWindow->GetWidth();
-        rect.h = mWindow->GetHeight();
-
         auto nextVideoSample = mVideoSampleBuffer.pop_front();
         if (!nextVideoSample.has_value()) {
             std::cerr << "Buffer underrun has occured" << std::endl;
             continue;
         }
 
-        SDL_UpdateYUVTexture(
-                mTexture, // the texture to update
-                &rect, // a pointer to the rectangle of pixels to update, or NULL to update the entire texture
-                nextVideoSample.value().data[0], // the raw pixel data for the Y plane
-                nextVideoSample.value().lineSize[0], // the number of bytes between rows of pixel data for the Y plane
-                nextVideoSample.value().data[1], // the raw pixel data for the U plane
-                nextVideoSample.value().lineSize[1], // the number of bytes between rows of pixel data for the U plane
-                nextVideoSample.value().data[2], // the raw pixel data for the V plane
-                nextVideoSample.value().lineSize[2] // the number of bytes between rows of pixel data for the V plane
-        );
+        // TODO: check PTS and sleep for the appropriate time until we have to show the frame.
+        //  For now, use a fixed value.
 
-        SDL_RenderClear(mRenderer);
+        SDL_Delay(1000 * 1/30); // fixed 30 fps for now
 
-        SDL_RenderCopy(
-                mRenderer,
-                mTexture,
-                nullptr,
-                nullptr
-        );
+        SDL_Rect rect;
+        rect.x = 0;
+        rect.y = 0;
+        rect.w = mWindow->GetWidth();
+        rect.h = mWindow->GetHeight();
 
-        SDL_RenderPresent(mRenderer);
+
+        Render(nextVideoSample.value().data, nextVideoSample.value().lineSize, rect);
     }
 }
 
 void ui::VideoRenderer::Stop() {
     mIsRunning = false;
+}
+
+void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect) {
+    // Rendering can only be done on the main thread, so queue up the job to render in the main thread
+    auto* eventDrawTexture = new EventDrawTexture;
+    eventDrawTexture->renderer = mRenderer;
+    eventDrawTexture->texture = mTexture;
+    eventDrawTexture->rect = rect;
+    std::memcpy(eventDrawTexture->data, pixelData, sizeof(eventDrawTexture->data));
+    std::memcpy(eventDrawTexture->lineSize, lineSize, sizeof(eventDrawTexture->lineSize));
+
+    SDL_Event event;
+    SDL_memset(&event, 0, sizeof(event)); // Clear the event memory
+    event.type = events::EVENT_DRAW_TEXTURE;
+    event.user.data1 = eventDrawTexture; // Pass the custom data through the event
+
+    // Push the custom event to the event queue
+    SDL_PushEvent(&event);
+
+    // TODO: should this be deleted after rendering instead?
+//    delete eventDrawTexture;
 }
 
 

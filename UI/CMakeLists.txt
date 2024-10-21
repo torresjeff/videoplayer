@@ -3,11 +3,14 @@ find_package(SDL2 REQUIRED)
 set(UI_HEADERS
         include/UI/Window.h
         include/UI/VideoRenderer.h
+        include/UI/App.h
 )
 
 set(UI_SRC
         src/Window.cpp
         src/VideoRenderer.cpp
+        src/App.cpp
+        src/Events.cpp
 )
 
 add_library(ui STATIC

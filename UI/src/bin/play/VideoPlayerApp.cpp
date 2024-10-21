@@ -40,11 +40,11 @@ VideoPlayerWindow::VideoPlayerWindow(std::string title) : Window(std::move(title
 }
 
 
-VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {
-    mPlayerWindow.BringToFront();
-}
+VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {}
 
 void VideoPlayerApp::Play(std::string uri) {
+    mPlayerWindow.BringToFront();
+
     Decoder decoder(uri);
     Format format;
     format.pixelFormat = PIXEL_FORMAT_YUV420P;
@@ -63,19 +63,18 @@ void VideoPlayerApp::Play(std::string uri) {
         decoder.Start();
     });
 
-    std::thread renderingThread([&videoRenderer]() {
+    std::thread renderingPresenterThread([&videoRenderer]() {
         videoRenderer->Start();
     });
 
-    while (mPlayerWindow.IsRunning()) {
-        mPlayerWindow.Poll();
-    }
+    Run();
+
 
     decoder.Stop();
     videoRenderer->Stop();
 
     decoderThread.join();
-    renderingThread.join();
+    renderingPresenterThread.join();
 }
 
 

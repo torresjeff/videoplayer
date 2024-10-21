@@ -3,6 +3,7 @@
 
 #include "Decoder/Decoder.h"
 
+#include "UI/App.h"
 #include "UI/Window.h"
 
 class VideoPlayerWindow : public ui::Window {
@@ -10,7 +11,7 @@ public:
     explicit VideoPlayerWindow(std::string title);
 };
 
-class VideoPlayerApp {
+class VideoPlayerApp : public ui::App {
 public:
     VideoPlayerApp();
 
