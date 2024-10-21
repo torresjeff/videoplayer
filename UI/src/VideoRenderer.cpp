@@ -7,7 +7,7 @@
 #include "UI/Window.h"
 #include "UI/VideoRenderer.h"
 
-VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
+ui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
     mRenderer = SDL_CreateRenderer(
             (SDL_Window*)mWindow->GetHandle(),
             -1,
@@ -23,16 +23,16 @@ VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
     );
 }
 
-VideoRenderer::~VideoRenderer() {
+ui::VideoRenderer::~VideoRenderer() {
     SDL_DestroyTexture(mTexture);
     SDL_DestroyRenderer(mRenderer);
 }
 
-void VideoRenderer::QueueVideoSample(VideoSample videoSample) {
+void ui::VideoRenderer::QueueVideoSample(VideoSample videoSample) {
     mVideoSampleBuffer.push_back(videoSample);
 }
 
-void VideoRenderer::Start() {
+void ui::VideoRenderer::Start() {
     mIsRunning = true;
 
     // Allow buffering of video samples
@@ -77,7 +77,7 @@ void VideoRenderer::Start() {
     }
 }
 
-void VideoRenderer::Stop() {
+void ui::VideoRenderer::Stop() {
     mIsRunning = false;
 }
 

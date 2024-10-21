@@ -3,10 +3,12 @@
 
 #include <string>
 
-class VideoRenderer;
 class VideoSample;
 
 class SDL_Window;
+
+namespace ui {
+class VideoRenderer;
 
 class Window {
 public:
@@ -29,5 +31,7 @@ private:
     VideoRenderer* mVideoRenderer;
 
 };
+
+}
 
 #endif //VIDEODECODING_WINDOW_H

@@ -5,7 +5,7 @@
 
 #include "UI/Window.h"
 
-class VideoPlayerWindow : public Window {
+class VideoPlayerWindow : public ui::Window {
 public:
     explicit VideoPlayerWindow(std::string title);
 };

@@ -4,13 +4,16 @@
 #include <chrono>
 #include <memory>
 
-#include "ThreadSafeDeque.h"
+#include "../../src/ThreadSafeDeque.h"
 
 class VideoSample;
-class Window;
 
 class SDL_Renderer;
 class SDL_Texture;
+
+namespace ui {
+
+class Window;
 
 class VideoRenderer {
 public:
@@ -29,5 +32,7 @@ private:
     SDL_Renderer* mRenderer;
     SDL_Texture* mTexture;
 };
+
+}
 
 #endif //VIDEODECODING_VIDEORENDERER_H

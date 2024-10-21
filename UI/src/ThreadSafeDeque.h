@@ -6,6 +6,8 @@
 #include <condition_variable>
 #include <optional>
 
+namespace ui {
+
 template<typename T>
 class ThreadSafeDeque {
 private:
@@ -53,5 +55,7 @@ public:
         return deque.size();
     }
 };
+
+}
 
 #endif //VIDEODECODING_THREADSAFEDEQUE_H

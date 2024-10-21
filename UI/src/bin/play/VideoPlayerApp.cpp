@@ -10,6 +10,9 @@
 
 #include "VideoPlayerApp.h"
 
+using ui::VideoRenderer;
+using ui::Window;
+
 class PlaybackCallbackHandler : public IPlaybackCallbacks {
 public:
     explicit PlaybackCallbackHandler(std::shared_ptr<VideoRenderer> videoRenderer) : mVideoRenderer(std::move(videoRenderer)) {}

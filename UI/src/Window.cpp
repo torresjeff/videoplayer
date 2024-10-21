@@ -5,7 +5,7 @@
 
 #include "UI/Window.h"
 
-Window::Window(std::string title) : mTitle(std::move(title)) {
+ui::Window::Window(std::string title) : mTitle(std::move(title)) {
     int ret = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER);
     if (ret < 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL: %s", SDL_GetError());
@@ -27,14 +27,12 @@ Window::Window(std::string title) : mTitle(std::move(title)) {
     mIsRunning = true;
 }
 
-Window::~Window() {
+ui::Window::~Window() {
     SDL_DestroyWindow(mWindow);
     SDL_Quit();
 }
 
-void Window::Poll() {
-    SDL_Delay(1000 * 1/60); // 30fps
-
+void ui::Window::Poll() {
     // SDL_Event used to handle quit event on Ctrl + C
     SDL_Event event;
 
@@ -53,30 +51,30 @@ void Window::Poll() {
     }
 }
 
-bool Window::IsRunning() const {
+bool ui::Window::IsRunning() const {
     return mIsRunning;
 }
 
-void* Window::GetHandle() const {
+void* ui::Window::GetHandle() const {
     return mWindow;
 }
 
-int Window::GetWidth() const {
+int ui::Window::GetWidth() const {
     int w, h;
     SDL_GetWindowSize(mWindow, &w, &h);
     return w;
 }
 
-int Window::GetHeight() const {
+int ui::Window::GetHeight() const {
     int w, h;
     SDL_GetWindowSize(mWindow, &w, &h);
     return h;
 }
 
-void Window::SetWindowSize(int width, int height) {
+void ui::Window::SetWindowSize(int width, int height) {
     SDL_SetWindowSize(mWindow, width, height);
 }
 
-void Window::BringToFront() {
+void ui::Window::BringToFront() {
     SDL_RaiseWindow(mWindow);
 }
