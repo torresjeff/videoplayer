@@ -219,6 +219,7 @@ void Decoder::Start() {
                     videoSample.pts = frame->pts;
                     videoSample.keyFrame = frame->key_frame == 1;
                     videoSample.pictureType = toPictureType(frame->pict_type);
+                    videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
                     videoSample.eof = false;
                     mPlaybackCallbacks->onVideoSample(videoSample);
                 }

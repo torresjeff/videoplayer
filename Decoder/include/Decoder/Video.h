@@ -57,6 +57,7 @@ struct VideoSample {
     int64_t pts;
     bool keyFrame;
     PictureType pictureType;
+    double timebase;
     // If true, this sample indicates that it's the end of the stream
     bool eof;
 

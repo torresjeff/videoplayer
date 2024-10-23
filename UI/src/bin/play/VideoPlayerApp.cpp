@@ -17,7 +17,6 @@ class PlaybackCallbackHandler : public IPlaybackCallbacks {
 public:
     explicit PlaybackCallbackHandler(std::shared_ptr<VideoRenderer> videoRenderer) : mVideoRenderer(std::move(videoRenderer)) {}
 
-    // A nullptr videoSample indicates the end of the video stream.
     void onVideoSample(VideoSample videoSample) override {
 //        std::cout << "Received frame. "
 //                << "Frame type: " << videoSample.GetPictureTypeChar()

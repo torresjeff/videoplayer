@@ -37,12 +37,14 @@ void ui::VideoRenderer::Start() {
     mIsRunning.store(true);
 
     // Allow buffering of video samples
-    SDL_Delay(200);
+    SDL_Delay(500);
+
+    auto referencePoint = std::chrono::steady_clock::now();
 
     while (mIsRunning.load()) {
         auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
         if (!nextVideoSampleOpt.has_value()) {
-            std::cerr << "Buffer underrun has occured" << std::endl;
+            std::cerr << "[VideoRenderer] Buffer underrun has occurred" << std::endl;
             continue;
         }
 
@@ -53,15 +55,21 @@ void ui::VideoRenderer::Start() {
             return;
         }
 
+        auto framePtsInMillis = (long long)(1000 * nextVideoSample.pts * nextVideoSample.timebase);
+        auto elapsed = std::chrono::steady_clock::now() - referencePoint;
+        auto elapsedInMillis = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+        // TODO: we should leave a little buffer here since the granularity of ticks could be more than 15 ms
+        if (elapsedInMillis > framePtsInMillis) {
+            std::cerr << "Too late to present frame. Dropping frame! Frame PTS: " << framePtsInMillis << "ms, elapsed: "
+                    << elapsedInMillis << "ms" << std::endl;
+            continue;
+        }
 
-        // TODO: check PTS and sleep for the appropriate time until we have to show the frame.
-        //  For now, use a fixed value of 1/30 (30 fps).
-
-        auto beforeDelay = std::chrono::steady_clock::now();
-        SDL_Delay(1000 * 1/30); // fixed 30 fps for now
-        auto afterDelay = std::chrono::steady_clock::now();
-
-        std::cout << "Slept for " << std::chrono::duration_cast<std::chrono::milliseconds>(afterDelay - beforeDelay).count() << "ms" << std::endl;
+        if (framePtsInMillis > elapsedInMillis) {
+            std::cout << "PTS: " << framePtsInMillis << "ms, elapsed: " << elapsedInMillis << "ms, should sleep: " << framePtsInMillis - elapsedInMillis << "ms" << std::endl;
+            // If pts is in the future, we have to wait until it's time to present the frame
+            SDL_Delay(framePtsInMillis - elapsedInMillis);
+        }
 
         SDL_Rect rect;
         rect.x = 0;
