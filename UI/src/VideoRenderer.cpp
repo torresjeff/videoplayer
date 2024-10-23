@@ -68,6 +68,8 @@ void ui::VideoRenderer::Start() {
         if (framePtsInMillis > elapsedInMillis) {
             std::cout << "PTS: " << framePtsInMillis << "ms, elapsed: " << elapsedInMillis << "ms, should sleep: " << framePtsInMillis - elapsedInMillis << "ms" << std::endl;
             // If pts is in the future, we have to wait until it's time to present the frame
+            // TODO: we should keep in mind that rendering itself will take time, so we should sleep less than the required time
+            //  to have a buffer for rendering.
             SDL_Delay(framePtsInMillis - elapsedInMillis);
         }
 
