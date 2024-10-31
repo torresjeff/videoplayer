@@ -70,6 +70,8 @@ void ui::VideoRenderer::Start() {
             // If pts is in the future, we have to wait until it's time to present the frame
             // TODO: we should keep in mind that rendering itself will take time, so we should sleep less than the required time
             //  to have a buffer for rendering.
+            // ivanyeo: Usually, this doesn't cause a problem becuase the rendering pipeline should be O(1) and so the offsets
+            // to go through the display pipeline should be the same. Wondering if you're thinking of something else here; Let's discuss!
             SDL_Delay(framePtsInMillis - elapsedInMillis);
         }
 
@@ -78,7 +80,6 @@ void ui::VideoRenderer::Start() {
         rect.y = 0;
         rect.w = mWindow->GetWidth();
         rect.h = mWindow->GetHeight();
-
 
         Render(nextVideoSample.data, nextVideoSample.lineSize, rect);
     }
@@ -91,6 +92,7 @@ void ui::VideoRenderer::Stop() {
 void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect) {
     // Rendering can only be done on the main thread, so queue up the job to render in the main thread
     // TODO: using a unique_ptr would ensure we transfer ownership.
+    // ivanyeo: You could, but don't forget that SDL_PushEvent() copies the information into the event queue.
     auto* eventDrawTexture = new EventDrawTexture;
     eventDrawTexture->renderer = mRenderer;
     eventDrawTexture->texture = mTexture;
@@ -106,6 +108,3 @@ void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect
     // Push the custom event to the event queue
     SDL_PushEvent(&event);
 }
-
-
-
