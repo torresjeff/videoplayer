@@ -11,13 +11,10 @@ extern "C" {
 }
 
 #include "Decoder/Decoder.h"
-#include "Decoder/Format.h"
 #include "Decoder/IPlaybackCallbacks.h"
 #include "Decoder/Video.h"
+#include "Utils.h"
 
-AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat);
-PixelFormat toPixelFormat(int pixelFormat);
-PictureType toPictureType(AVPictureType pictureType);
 
 Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks) : mUri(std::move(uri)), mPlaybackCallbacks(std::move(callbacks)) {
     int ret = 0;
@@ -63,6 +60,12 @@ Decoder::Decoder(std::string uri) : Decoder(std::move(uri), nullptr) {}
 Decoder::~Decoder() {
     avcodec_free_context(&mCodecContext);
     avformat_close_input(&mFormatContext);
+
+    if (mFormat != nullptr) {
+        // TODO: change mFormat to optional instead
+        delete mFormat;
+        mFormat = nullptr;
+    }
 }
 
 void Decoder::Configure(Format& format) {
@@ -255,39 +258,3 @@ void Decoder::SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> pl
     mPlaybackCallbacks = std::move(playbackCallbackHandler);
 }
 
-AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat) {
-    switch (pixelFormat) {
-        case PIXEL_FORMAT_NONE:
-            return AV_PIX_FMT_NONE;
-        case PIXEL_FORMAT_YUV420P:
-            return AV_PIX_FMT_YUV420P;
-        default:
-            std::cerr << "Invalid PixelFormat" << std::endl;
-    }
-}
-
-PixelFormat toPixelFormat(int pixelFormat) {
-    switch (pixelFormat) {
-        case AV_PIX_FMT_NONE:
-            return PIXEL_FORMAT_NONE;
-        case AV_PIX_FMT_YUV420P:
-            return PIXEL_FORMAT_YUV420P;
-        default:
-            std::cerr << "Invalid AVPixelFormat" << std::endl;
-    }
-}
-
-PictureType toPictureType(AVPictureType pictureType) {
-    switch (pictureType) {
-        case AV_PICTURE_TYPE_NONE: return PICTURE_TYPE_NONE;
-        case AV_PICTURE_TYPE_I: return PICTURE_TYPE_I;   ///< Intra
-        case AV_PICTURE_TYPE_P: return PICTURE_TYPE_P;   ///< Predicted
-        case AV_PICTURE_TYPE_B: return PICTURE_TYPE_B;   ///< Bi-dir predicted
-        case AV_PICTURE_TYPE_S: return PICTURE_TYPE_S;   ///< S(GMC)-VOP MPEG-4
-        case AV_PICTURE_TYPE_SI: return PICTURE_TYPE_SI;  ///< Switching Intra
-        case AV_PICTURE_TYPE_SP: return PICTURE_TYPE_SP;  ///< Switching Predicted
-        case AV_PICTURE_TYPE_BI: return PICTURE_TYPE_BI;  ///< BI type
-        default:
-            std::cerr << "Invalid AVPictureType" << std::endl;
-    }
-}

@@ -1,8 +1,6 @@
 #ifndef VIDEODECODING_VIDEO_H
 #define VIDEODECODING_VIDEO_H
 
-#include "Format.h"
-
 #include <cstdint>
 
 #define MAX_DATA_POINTERS 8
@@ -18,6 +16,19 @@ enum PictureType {
     PICTURE_TYPE_BI,    ///< BI type
 };
 
+enum PixelFormat {
+    PIXEL_FORMAT_NONE = -1,
+    PIXEL_FORMAT_YUV420P
+};
+
+struct Format {
+    // The pixel mFormat in which we want to receive the video samples
+    PixelFormat pixelFormat = PIXEL_FORMAT_NONE;
+    // The frames per second. This should not be set by the client.
+    double fps = 0.0;
+    int width = 0;
+    int height = 0;
+};
 
 struct VideoSample {
     // TODO: does data/linesize need to be copied? Will the memory be de-allocated? Same for `lineSize`.
