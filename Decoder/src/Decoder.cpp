@@ -70,16 +70,16 @@ Decoder::~Decoder() {
 
 void Decoder::Configure(Format& format) {
     mSwsContext = sws_getContext(
-            mCodecContext->width,
-            mCodecContext->height,
-            mCodecContext->pix_fmt,
-            mCodecContext->width,
-            mCodecContext->height,
-            format.pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
-            SWS_BILINEAR,
-            nullptr,
-            nullptr,
-            nullptr);
+        mCodecContext->width,
+        mCodecContext->height,
+        mCodecContext->pix_fmt,
+        mCodecContext->width,
+        mCodecContext->height,
+        format.pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
+        SWS_BILINEAR,
+        nullptr,
+        nullptr,
+        nullptr);
 
     format.fps = av_q2d(mFormatContext->streams[mVideoStreamIndex]->r_frame_rate);
     format.width = mCodecContext->width;
@@ -115,10 +115,10 @@ void Decoder::Start() {
 
     // Get the number of bytes required to store an image with the specified pixel format and resolution
     int numBytes = av_image_get_buffer_size(
-            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-            mCodecContext->width,
-            mCodecContext->height,
-            32
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+        mCodecContext->width,
+        mCodecContext->height,
+        32
     );
     uint8_t* buffer = (uint8_t*) av_malloc(numBytes * sizeof(uint8_t));
 
@@ -130,30 +130,30 @@ void Decoder::Start() {
     }
 
     av_image_fill_arrays(
-            // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
-            // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
-            // In the case of YUV420P pixel format, there are 3 planes (Y, U, and V), so data[0], data[1], and data[2] will be initialized.
-            // For example, for a 1920 x 1080 image with YUV420P pixel format:
-            // data[0] (Y/luma) = buffer --> data[0] will point to the beginning of `buffer`, where the Y plane's data will be written to when we decode the frames
-            //                              and convert them to the YUV420P pixel format.
-            // data[1] (U/chroma) = buffer + 1920*1080 --> since Y (luma) has full resolution in YUV420, it will take up an entire 1920*1080 bytes. Then the U plane
-            //                                          will start at: buffer + 1920*1080.
-            // data[2] (V/chroma) = buffer + 1920*1080 + 1920*1080/4 --> since U (chroma) is subsampled (4:2:0), then the U plane will take up less space than the Y plane.
-            //                                  Instead of taking up 1920*1080 bytes, it will take up 1920*1080/4 (a quarter of what luma uses). This is because in a 2x2
-            //                                  block of pixels, luma will need information for all 4 pixels (4 bytes of luma information), while chroma will be subsampled
-            //                                  and the same value is used for the 4 pixels, so it only needs 1 byte.
-            //                                  So in the end, data[2] will point to: buffer + resolution(Y) + resolution(U) = buffer + resolution(Y) + resolution(Y)/4
-            targetFrame->data,
-            // The linesizes will depend on the pixel format. For example, for a 1920 x 1080 image with YUV420P pixel format:
-            // linesize[0] (Y/luma) = 1920 (luma uses full resolution)
-            // linesize[1] (U/chroma) = 960 (the chroma samples in YUV420 are grouped in two pixels horizontally, so they'll take up half of 1920)
-            // linesize[2] (V/chroma) = 960 (same as the U plane)
-            targetFrame->linesize,
-            buffer,
-            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-            mCodecContext->width,
-            mCodecContext->height,
-            32
+        // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
+        // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
+        // In the case of YUV420P pixel format, there are 3 planes (Y, U, and V), so data[0], data[1], and data[2] will be initialized.
+        // For example, for a 1920 x 1080 image with YUV420P pixel format:
+        // data[0] (Y/luma) = buffer --> data[0] will point to the beginning of `buffer`, where the Y plane's data will be written to when we decode the frames
+        //                              and convert them to the YUV420P pixel format.
+        // data[1] (U/chroma) = buffer + 1920*1080 --> since Y (luma) has full resolution in YUV420, it will take up an entire 1920*1080 bytes. Then the U plane
+        //                                          will start at: buffer + 1920*1080.
+        // data[2] (V/chroma) = buffer + 1920*1080 + 1920*1080/4 --> since U (chroma) is subsampled (4:2:0), then the U plane will take up less space than the Y plane.
+        //                                  Instead of taking up 1920*1080 bytes, it will take up 1920*1080/4 (a quarter of what luma uses). This is because in a 2x2
+        //                                  block of pixels, luma will need information for all 4 pixels (4 bytes of luma information), while chroma will be subsampled
+        //                                  and the same value is used for the 4 pixels, so it only needs 1 byte.
+        //                                  So in the end, data[2] will point to: buffer + resolution(Y) + resolution(U) = buffer + resolution(Y) + resolution(Y)/4
+        targetFrame->data,
+        // The linesizes will depend on the pixel format. For example, for a 1920 x 1080 image with YUV420P pixel format:
+        // linesize[0] (Y/luma) = 1920 (luma uses full resolution)
+        // linesize[1] (U/chroma) = 960 (the chroma samples in YUV420 are grouped in two pixels horizontally, so they'll take up half of 1920)
+        // linesize[2] (V/chroma) = 960 (same as the U plane)
+        targetFrame->linesize,
+        buffer,
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+        mCodecContext->width,
+        mCodecContext->height,
+        32
     );
 
     // TODO: maintaining states is error-prone, easy to forget to update them, especially when you add more methods or when there are multiple
@@ -173,19 +173,19 @@ void Decoder::Start() {
                 if (ret == AVERROR(EAGAIN)) {
                     break;
                 } else if (ret < 0) {
-                        throw DecoderException("Error while decoding!");
+                    throw DecoderException("Error while decoding!");
                 }
 
                 // Convert the image into the format that we previously configured so that clients receive
                 // images in whatever format they prefer.
                 sws_scale(
-                        mSwsContext,
-                        (uint8_t  const * const *)frame->data,
-                        frame->linesize,
-                        0,
-                        mCodecContext->height,
-                        targetFrame->data,
-                        targetFrame->linesize
+                    mSwsContext,
+                    (uint8_t  const * const *)frame->data,
+                    frame->linesize,
+                    0,
+                    mCodecContext->height,
+                    targetFrame->data,
+                    targetFrame->linesize
                 );
 
                 if (mPlaybackCallbacks != nullptr) {
@@ -206,13 +206,13 @@ void Decoder::Start() {
                     videoSample.image = (uint8_t*) av_malloc(numBytes * sizeof(uint8_t));
 
                     av_image_fill_arrays(
-                            videoSample.data,
-                            videoSample.lineSize,
-                            videoSample.image,
-                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-                            mCodecContext->width,
-                            mCodecContext->height,
-                            32
+                        videoSample.data,
+                        videoSample.lineSize,
+                        videoSample.image,
+                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                        mCodecContext->width,
+                        mCodecContext->height,
+                        32
                     );
                     std::memcpy(videoSample.image, buffer, numBytes * sizeof(uint8_t));
 

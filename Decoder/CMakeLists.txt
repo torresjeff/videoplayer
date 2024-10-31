@@ -1,14 +1,14 @@
 set(DECODER_HEADERS
-        include/Decoder/Decoder.h
-        include/Decoder/IPlaybackCallbacks.h
-        include/Decoder/Video.h
-        include/Decoder/Audio.h
-        src/Utils.h
+    include/Decoder/Decoder.h
+    include/Decoder/IPlaybackCallbacks.h
+    include/Decoder/Video.h
+    include/Decoder/Audio.h
+    src/Utils.h
 )
 
 set(DECODER_SRC
-        src/Decoder.cpp
-        src/Utils.cpp
+    src/Decoder.cpp
+    src/Utils.cpp
 )
 
 add_library(decoder STATIC
@@ -37,7 +37,7 @@ set(DECODER_INCLUDE_DIRS
 
 ### PRINT FRAME METADATA ###
 add_executable(framedata
-        src/bin/framedata.cpp
+    src/bin/framedata.cpp
 )
 target_link_libraries(framedata PRIVATE
     ${DECODER_LIBRARIES}
@@ -50,7 +50,7 @@ set_target_properties(framedata PROPERTIES
 
 ### TRANSCODE VIDEO ###
 add_executable(transmux
-        src/bin/transmux.cpp
+    src/bin/transmux.cpp
 )
 target_link_libraries(transmux PRIVATE
     ${DECODER_LIBRARIES}

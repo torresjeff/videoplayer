@@ -10,17 +10,17 @@
 
 ui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
     mRenderer = SDL_CreateRenderer(
-            (SDL_Window*)mWindow->GetHandle(),
-            -1,
-            SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE
+        (SDL_Window*)mWindow->GetHandle(),
+        -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE
     );
 
     mTexture = SDL_CreateTexture(
-            mRenderer,
-            SDL_PIXELFORMAT_YV12,
-            SDL_TEXTUREACCESS_STREAMING,
-            mWindow->GetWidth(),
-            mWindow->GetHeight()
+        mRenderer,
+        SDL_PIXELFORMAT_YV12,
+        SDL_TEXTUREACCESS_STREAMING,
+        mWindow->GetWidth(),
+        mWindow->GetHeight()
     );
 }
 
@@ -61,7 +61,7 @@ void ui::VideoRenderer::Start() {
         // TODO: we should leave a little buffer here since the granularity of ticks could be more than 15 ms
         if (elapsedInMillis > framePtsInMillis) {
             std::cerr << "Too late to present frame. Dropping frame! Frame PTS: " << framePtsInMillis << "ms, elapsed: "
-                    << elapsedInMillis << "ms" << std::endl;
+                      << elapsedInMillis << "ms" << std::endl;
             continue;
         }
 

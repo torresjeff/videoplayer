@@ -42,23 +42,23 @@ void ui::App::HandleDrawTexture(const SDL_Event& event) const {
 
     // TODO: generalize to any pixel format
     SDL_UpdateYUVTexture(
-            drawTextureEvent.texture, // the texture to update
-            &drawTextureEvent.rect, // a pointer to the rectangle of pixels to update, or NULL to update the entire texture
-            drawTextureEvent.data[0], // the raw pixel drawTextureEvent for the Y plane
-            drawTextureEvent.lineSize[0], // the number of bytes between rows of pixel drawTextureEvent for the Y plane
-            drawTextureEvent.data[1], // the raw pixel drawTextureEvent for the U plane
-            drawTextureEvent.lineSize[1], // the number of bytes between rows of pixel drawTextureEvent for the U plane
-            drawTextureEvent.data[2], // the raw pixel drawTextureEvent for the V plane
-            drawTextureEvent.lineSize[2] // the number of bytes between rows of pixel drawTextureEvent for the V plane
+        drawTextureEvent.texture, // the texture to update
+        &drawTextureEvent.rect, // a pointer to the rectangle of pixels to update, or NULL to update the entire texture
+        drawTextureEvent.data[0], // the raw pixel drawTextureEvent for the Y plane
+        drawTextureEvent.lineSize[0], // the number of bytes between rows of pixel drawTextureEvent for the Y plane
+        drawTextureEvent.data[1], // the raw pixel drawTextureEvent for the U plane
+        drawTextureEvent.lineSize[1], // the number of bytes between rows of pixel drawTextureEvent for the U plane
+        drawTextureEvent.data[2], // the raw pixel drawTextureEvent for the V plane
+        drawTextureEvent.lineSize[2] // the number of bytes between rows of pixel drawTextureEvent for the V plane
     );
 
     SDL_RenderClear(drawTextureEvent.renderer);
 
     SDL_RenderCopy(
-            drawTextureEvent.renderer,
-            drawTextureEvent.texture,
-            nullptr,
-            nullptr
+        drawTextureEvent.renderer,
+        drawTextureEvent.texture,
+        nullptr,
+        nullptr
     );
 
     SDL_RenderPresent(drawTextureEvent.renderer);
