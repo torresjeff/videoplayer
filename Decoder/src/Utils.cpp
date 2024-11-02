@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "Utils.h"
+#include "Utils.hpp"
 
 AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat) {
     switch (pixelFormat) {
@@ -22,6 +22,8 @@ PixelFormat toPixelFormat(int pixelFormat) {
         default:
             std::cerr << "Invalid AVPixelFormat" << std::endl;
     }
+    // ivanyeo: I think you forgot a return in the default or to return something here.
+    return PIXEL_FORMAT_NONE;
 }
 
 PictureType toPictureType(AVPictureType pictureType) {
