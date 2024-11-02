@@ -2,6 +2,7 @@ set(DECODER_LIB_NAME decoder)
 
 add_library(${DECODER_LIB_NAME} STATIC
     src/Decoder.cpp
+    src/Utils.cpp
 )
 
 target_link_libraries(${DECODER_LIB_NAME} PRIVATE ${FFMPEG_LIBRARIES})

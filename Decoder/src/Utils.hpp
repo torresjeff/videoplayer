@@ -6,8 +6,8 @@ extern "C" {
 #include <libavutil/avutil.h>
 }
 
-extern AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat);
-extern PixelFormat toPixelFormat(int pixelFormat);
-extern PictureType toPictureType(AVPictureType pictureType);
+extern AVPixelFormat ToAVPixelFormat(PixelFormat pixelFormat);
+extern PixelFormat ToPixelFormat(int pixelFormat);
+extern PictureType ToPictureType(AVPictureType pictureType);
 
 #endif //VIDEODECODING_UTILS_HPP

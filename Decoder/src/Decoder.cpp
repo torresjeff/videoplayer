@@ -74,7 +74,7 @@ void Decoder::Configure(Format& format) {
         mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
-        format.pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
+        format.pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
         SWS_BILINEAR,
         nullptr,
         nullptr,
@@ -114,7 +114,7 @@ void Decoder::Start() {
 
     // Get the number of bytes required to store an image with the specified pixel format and resolution
     int numBytes = av_image_get_buffer_size(
-        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
         32
@@ -149,7 +149,7 @@ void Decoder::Start() {
         // linesize[2] (V/chroma) = 960 (same as the U plane)
         targetFrame->linesize,
         buffer,
-        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
         32
@@ -209,8 +209,8 @@ void Decoder::Start() {
                         videoSample.lineSize,
                         videoSample.image,
                         // ivanyeo: This seems strange; You have a != check for PIXEL_FORMAT_NONE but still you check for the type
-                        // of PIXEL_FORMAT_NONE in the toAVPixelFormat() call?
-                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                        // of PIXEL_FORMAT_NONE in the ToAVPixelFormat() call?
+                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
                         mCodecContext->width,
                         mCodecContext->height,
                         32
@@ -219,7 +219,7 @@ void Decoder::Start() {
                     // ivanyeo: strange, why are you copying buffer into the videoSample.image here?
                     std::memcpy(videoSample.image, buffer, numBytes * sizeof(uint8_t));
 
-                    videoSample.pixelFormat = toPixelFormat(mFormat->pixelFormat);
+                    videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;
                     videoSample.pts = frame->pts;
@@ -229,10 +229,10 @@ void Decoder::Start() {
                     #pragma clang diagnostic ignored "-Wdeprecated-declarations"
                     videoSample.keyFrame = frame->key_frame == 1;
                     #pragma clang diagnostic pop
-                    videoSample.pictureType = toPictureType(frame->pict_type);
+                    videoSample.pictureType = ToPictureType(frame->pict_type);
                     videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
                     videoSample.eof = false;
-                    mPlaybackCallbacks->onVideoSample(videoSample);
+                    mPlaybackCallbacks->OnVideoSample(videoSample);
                 }
 
             }
@@ -243,7 +243,7 @@ void Decoder::Start() {
         if (mPlaybackCallbacks != nullptr) {
             VideoSample eof;
             eof.eof = true;
-            mPlaybackCallbacks->onVideoSample(eof);
+            mPlaybackCallbacks->OnVideoSample(eof);
         }
     }
 

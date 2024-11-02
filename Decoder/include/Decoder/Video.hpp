@@ -6,6 +6,7 @@
 #define MAX_DATA_POINTERS 8
 
 enum PictureType {
+    PICTURE_TYPE_UNKNOWN = -1,
     PICTURE_TYPE_NONE = 0, ///< Undefined
     PICTURE_TYPE_I,     ///< Intra
     PICTURE_TYPE_P,     ///< Predicted
@@ -17,6 +18,7 @@ enum PictureType {
 };
 
 enum PixelFormat {
+    PIXEL_FORMAT_UNKNOWN = -2,
     PIXEL_FORMAT_NONE = -1,
     PIXEL_FORMAT_YUV420P
 };
