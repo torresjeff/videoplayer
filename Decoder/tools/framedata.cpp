@@ -1,4 +1,3 @@
-#include <iostream>
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -6,6 +5,8 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libswscale/swscale.h>
 }
+
+#include <iostream>
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -59,7 +60,13 @@ int main(int argc, char* argv[]) {
     // A packet stores compressed data. This is what's passed as input to a decoder. Typically, demuxing produces packets.
     // For video it typically contains one compressed frame. For audio it may contain several compressed frames.
     AVPacket packet;
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    // ivanyeo: Fix this; av_init_packet is deprecated. Use av_packet_alloc instead.
     av_init_packet(&packet);
+    #pragma clang diagnostic pop
+
     // A frame stores decoded data (i.e. raw audio/video)
     AVFrame* frame = av_frame_alloc();
 
@@ -86,7 +93,11 @@ int main(int argc, char* argv[]) {
                 // Print basic frame properties
                 std::cout << "Frame " << codecContext->frame_num
                           << " (type=" << av_get_picture_type_char(frame->pict_type)
+                          #pragma clang diagnostic push
+                          #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+                          // ivanyeo: Fix this; It's deprecated. Use frame->flags & AV_FRAME_FLAG_KEY instead
                           << ", size=" << frame->pkt_size
+                          #pragma diagnostic pop
                           << " bytes) pts " << frame->pts
                           << " key_frame " << frame->key_frame
                           << std::endl;

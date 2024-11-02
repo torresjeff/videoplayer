@@ -10,4 +10,4 @@ extern AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat);
 extern PixelFormat toPixelFormat(int pixelFormat);
 extern PictureType toPictureType(AVPictureType pictureType);
 
-#endif //VIDEODECODING_UTILS_HPP
+#endif // VIDEODECODING_UTILS_HPP

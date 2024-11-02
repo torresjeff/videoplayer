@@ -1,10 +1,8 @@
 #ifndef VIDEODECODING_IPLAYBACKCALLBACKS_H
 #define VIDEODECODING_IPLAYBACKCALLBACKS_H
 
-#include <memory>
-
-class VideoSample;
-class AudioSample;
+#include "Decoder/Video.hpp"
+#include "Decoder/Audio.hpp"
 
 class IPlaybackCallbacks {
 public:
@@ -12,4 +10,4 @@ public:
     virtual void onAudioSample(AudioSample videoSample) = 0;
 };
 
-#endif //VIDEODECODING_IPLAYBACKCALLBACKS_H
+#endif // VIDEODECODING_IPLAYBACKCALLBACKS_H
