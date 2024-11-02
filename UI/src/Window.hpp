@@ -1,11 +1,10 @@
 #ifndef VIDEODECODING_WINDOW_H
 #define VIDEODECODING_WINDOW_H
 
+#include "Decoder/Video.hpp"
+
+#include <SDL_video.h>
 #include <string>
-
-class VideoSample;
-
-class SDL_Window;
 
 namespace ui {
 class VideoRenderer;

@@ -34,7 +34,10 @@
 # Folders
 build/*
 
-# CMake & Clang
+# IDE/CMake & Clang
 Debug
 compile_commands.json
 .cache
+.idea/
+cmake-build-debug/
+cmake/

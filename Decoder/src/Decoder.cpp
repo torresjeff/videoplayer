@@ -1,6 +1,7 @@
-#include <iostream>
-#include <string>
-#include <utility>
+#include "Decoder/Decoder.hpp"
+#include "Decoder/Format.hpp"
+#include "Decoder/IPlaybackCallbacks.hpp"
+#include "Decoder/Video.hpp"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -10,10 +11,8 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-#include "Decoder/Decoder.h"
-#include "Decoder/Format.h"
-#include "Decoder/IPlaybackCallbacks.h"
-#include "Decoder/Video.h"
+#include <iostream>
+#include <string>
 
 AVPixelFormat toAVPixelFormat(PixelFormat pixelFormat);
 PixelFormat toPixelFormat(int pixelFormat);

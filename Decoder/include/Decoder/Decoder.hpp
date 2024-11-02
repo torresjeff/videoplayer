@@ -7,7 +7,6 @@
 
 class Format;
 class IPlaybackCallbacks;
-
 class AVFormatContext;
 class AVCodecContext;
 class AVCodec;

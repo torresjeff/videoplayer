@@ -1,9 +1,8 @@
-#include <iostream>
-
-#include <SDL2/SDL.h>
-
-#include "UI/App.h"
+#include "App.hpp"
 #include "Events.h"
+
+#include <SDL.h>
+#include <iostream>
 
 ui::App::App() {
     int ret = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER);

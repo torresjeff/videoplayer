@@ -1,12 +1,11 @@
-#include <iostream>
 
-#include <SDL2/SDL.h>
-
-#include <Decoder/Video.h>
-
-#include "UI/Window.h"
-#include "UI/VideoRenderer.h"
+#include "VideoRenderer.hpp"
+#include "Window.hpp"
 #include "Events.h"
+
+#include <Decoder/Video.hpp>
+#include <SDL.h>
+#include <iostream>
 
 ui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
     mRenderer = SDL_CreateRenderer(

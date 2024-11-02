@@ -9,7 +9,6 @@ namespace ui {
 
 template<typename T>
 class ThreadSafeDeque {
-private:
     std::deque<T> deque;
     mutable std::mutex mutex;
 
