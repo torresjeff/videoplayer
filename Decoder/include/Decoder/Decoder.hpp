@@ -3,11 +3,10 @@
 
 #include <atomic>
 #include <exception>
-#include <utility>
+#include <string>
 
 class Format;
 class IPlaybackCallbacks;
-
 class AVFormatContext;
 class AVCodecContext;
 class AVCodec;

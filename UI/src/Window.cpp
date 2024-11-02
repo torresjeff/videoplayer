@@ -1,9 +1,6 @@
+#include "Window.hpp"
+#include <SDL.h>
 #include <iostream>
-#include <utility>
-
-#include <SDL2/SDL.h>
-
-#include "UI/Window.h"
 
 ui::Window::Window(std::string title) : mTitle(std::move(title)) {
     // Skip error checking for easier readability

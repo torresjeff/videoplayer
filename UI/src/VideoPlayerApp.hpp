@@ -1,24 +1,24 @@
 #ifndef VIDEODECODING_VIDEOPLAYERAPP_H
 #define VIDEODECODING_VIDEOPLAYERAPP_H
 
-#include "Decoder/Decoder.h"
+#include "Decoder/Decoder.hpp"
+#include "App.hpp"
+#include "Window.hpp"
 
-#include "UI/App.h"
-#include "UI/Window.h"
+#include <string>
 
 class VideoPlayerWindow : public ui::Window {
 public:
-    explicit VideoPlayerWindow(std::string title);
+    explicit VideoPlayerWindow(const std::string& title);
 };
 
 class VideoPlayerApp : public ui::App {
 public:
     VideoPlayerApp();
 
-    void Play(std::string uri);
+    void Play(const std::string& uri);
 private:
     VideoPlayerWindow mPlayerWindow;
 };
 
-
-#endif //VIDEODECODING_VIDEOPLAYERAPP_H
+#endif // VIDEODECODING_VIDEOPLAYERAPP_H

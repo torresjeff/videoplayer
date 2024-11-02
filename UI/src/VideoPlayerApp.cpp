@@ -1,14 +1,11 @@
+#include "Decoder/Audio.hpp"
+#include "Decoder/IPlaybackCallbacks.hpp"
+#include "Decoder/Video.hpp"
+#include "VideoRenderer.hpp"
+#include "VideoPlayerApp.hpp"
+
 #include <iostream>
 #include <thread>
-#include <utility>
-
-#include "Decoder/Audio.h"
-#include "Decoder/IPlaybackCallbacks.h"
-#include "Decoder/Video.h"
-
-#include "UI/VideoRenderer.h"
-
-#include "VideoPlayerApp.h"
 
 using ui::VideoRenderer;
 using ui::Window;
@@ -35,13 +32,13 @@ private:
     std::shared_ptr<VideoRenderer> mVideoRenderer;
 };
 
-VideoPlayerWindow::VideoPlayerWindow(std::string title) : Window(std::move(title)) {
+VideoPlayerWindow::VideoPlayerWindow(const std::string& title) : Window(std::move(title)) {
 }
 
 
 VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player")) {}
 
-void VideoPlayerApp::Play(std::string uri) {
+void VideoPlayerApp::Play(const std::string& uri) {
     mPlayerWindow.BringToFront();
 
     Decoder decoder(uri);
@@ -75,6 +72,3 @@ void VideoPlayerApp::Play(std::string uri) {
     decoderThread.join();
     renderingPresenterThread.join();
 }
-
-
-

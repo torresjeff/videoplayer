@@ -31,6 +31,7 @@ struct Format {
 };
 
 struct VideoSample {
+    // ivanyeo: Yes, you need to copy it out otherwise it'll be destoryed/overritten based on the AVFrame*;
     // TODO: does data/linesize need to be copied? Will the memory be de-allocated? Same for `lineSize`.
     /**
      * pointer to the picture planes (e.g. Y, U, and V planes for YUV pictures).

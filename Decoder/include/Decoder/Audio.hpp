@@ -5,4 +5,4 @@ struct AudioSample {
 
 };
 
-#endif //VIDEODECODING_AUDIO_H
+#endif // VIDEODECODING_AUDIO_H

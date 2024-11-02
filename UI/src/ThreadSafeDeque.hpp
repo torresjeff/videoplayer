@@ -3,14 +3,12 @@
 
 #include <deque>
 #include <mutex>
-#include <condition_variable>
 #include <optional>
 
 namespace ui {
 
 template<typename T>
 class ThreadSafeDeque {
-private:
     std::deque<T> deque;
     mutable std::mutex mutex;
 

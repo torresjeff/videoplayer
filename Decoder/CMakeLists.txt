@@ -1,60 +1,41 @@
-set(DECODER_HEADERS
-    include/Decoder/Decoder.h
-    include/Decoder/IPlaybackCallbacks.h
-    include/Decoder/Video.h
-    include/Decoder/Audio.h
-    src/Utils.h
-)
+set(DECODER_LIB_NAME decoder)
 
-set(DECODER_SRC
+add_library(${DECODER_LIB_NAME} STATIC
     src/Decoder.cpp
-    src/Utils.cpp
 )
 
-add_library(decoder STATIC
-    ${DECODER_HEADERS}
-    ${DECODER_SRC}
-)
-target_link_libraries(decoder PRIVATE
-    PkgConfig::FFMPEG
-)
-target_include_directories(decoder PUBLIC
-    include
-    PRIVATE
-    ${FFMPEG_INCLUDE_DIRS}
+target_link_libraries(${DECODER_LIB_NAME} PRIVATE ${FFMPEG_LIBRARIES})
+target_include_directories(${DECODER_LIB_NAME}
+    PUBLIC include
+    PRIVATE ${FFMPEG_INCLUDE_DIRS}
 )
 
-set(DECODER_LIBRARIES
-    decoder
-    PkgConfig::FFMPEG
-)
 
-set(DECODER_INCLUDE_DIRS
-    "include/"
-)
+# ivanyeo: I'm leaving these out for now; But we might want to put this in a tools folder for clarity;
+# I'm assuming the 'bin' folder is a tools folder for now.
 
 ##### EXECUTABLES FOR TESTING #####
 
 ### PRINT FRAME METADATA ###
-add_executable(framedata
-    src/bin/framedata.cpp
-)
-target_link_libraries(framedata PRIVATE
-    ${DECODER_LIBRARIES}
-)
-
-set(OUTPUT_BIN_DIR "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin")
-set_target_properties(framedata PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
-)
+#add_executable(framedata
+#    src/bin/framedata.cpp
+#)
+#target_link_libraries(framedata PRIVATE
+#    ${DECODER_LIBRARIES}
+#)
+#
+#set(OUTPUT_BIN_DIR "${CMAKE_SOURCE_DIR}/build/$<CONFIG>/bin")
+#set_target_properties(framedata PROPERTIES
+#    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
+#)
 
 ### TRANSCODE VIDEO ###
-add_executable(transmux
-    src/bin/transmux.cpp
-)
-target_link_libraries(transmux PRIVATE
-    ${DECODER_LIBRARIES}
-)
-set_target_properties(transmux PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
-)
+#add_executable(transmux
+#    src/bin/transmux.cpp
+#)
+#target_link_libraries(transmux PRIVATE
+#    ${DECODER_LIBRARIES}
+#)
+#set_target_properties(transmux PROPERTIES
+#    RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_BIN_DIR}
+#)

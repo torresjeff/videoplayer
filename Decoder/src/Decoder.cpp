@@ -1,6 +1,7 @@
-#include <iostream>
-#include <string>
-#include <utility>
+#include "Decoder/Decoder.hpp"
+#include "Decoder/IPlaybackCallbacks.hpp"
+#include "Decoder/Video.hpp"
+#include "Utils.hpp"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -10,10 +11,8 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
-#include "Decoder/Decoder.h"
-#include "Decoder/IPlaybackCallbacks.h"
-#include "Decoder/Video.h"
-#include "Utils.h"
+#include <iostream>
+#include <string>
 
 
 Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks) : mUri(std::move(uri)), mPlaybackCallbacks(std::move(callbacks)) {
@@ -209,18 +208,27 @@ void Decoder::Start() {
                         videoSample.data,
                         videoSample.lineSize,
                         videoSample.image,
+                        // ivanyeo: This seems strange; You have a != check for PIXEL_FORMAT_NONE but still you check for the type
+                        // of PIXEL_FORMAT_NONE in the toAVPixelFormat() call?
                         mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
                         mCodecContext->width,
                         mCodecContext->height,
                         32
                     );
+
+                    // ivanyeo: strange, why are you copying buffer into the videoSample.image here?
                     std::memcpy(videoSample.image, buffer, numBytes * sizeof(uint8_t));
 
                     videoSample.pixelFormat = toPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;
                     videoSample.pts = frame->pts;
+                    // ivanyeo: this keyFrame is depercated; Use:
+                    // bool lIsKeyFrame = (aFrame->flags & AV_FRAME_FLAG_KEY) > 0;
+                    #pragma clang diagnostic push
+                    #pragma clang diagnostic ignored "-Wdeprecated-declarations"
                     videoSample.keyFrame = frame->key_frame == 1;
+                    #pragma clang diagnostic pop
                     videoSample.pictureType = toPictureType(frame->pict_type);
                     videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
                     videoSample.eof = false;
@@ -257,4 +265,3 @@ void Decoder::Stop() {
 void Decoder::SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) {
     mPlaybackCallbacks = std::move(playbackCallbackHandler);
 }
-
