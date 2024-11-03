@@ -14,7 +14,7 @@ class PlaybackCallbackHandler : public IPlaybackCallbacks {
 public:
     explicit PlaybackCallbackHandler(std::shared_ptr<VideoRenderer> videoRenderer) : mVideoRenderer(std::move(videoRenderer)) {}
 
-    void onVideoSample(VideoSample videoSample) override {
+    void OnVideoSample(VideoSample videoSample) override {
 //        std::cout << "Received frame. "
 //                << "Frame type: " << videoSample.GetPictureTypeChar()
 //                << ", key frame: " << videoSample.keyFrame
@@ -26,7 +26,7 @@ public:
         mVideoRenderer->QueueVideoSample(videoSample);
     }
 
-    void onAudioSample(AudioSample audioSample) override {
+    void OnAudioSample(AudioSample audioSample) override {
     }
 private:
     std::shared_ptr<VideoRenderer> mVideoRenderer;

@@ -16,6 +16,7 @@ extern "C" {
 
 
 Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks) : mUri(std::move(uri)), mPlaybackCallbacks(std::move(callbacks)) {
+    // TODO(Question): Ivan mentioned some of these FFmpeg functions are too expensive. What would be suitable replacements?
     int ret = 0;
     ret = avformat_open_input(&mFormatContext, mUri.c_str(), nullptr, nullptr);
     if (ret < 0) {
@@ -59,12 +60,6 @@ Decoder::Decoder(std::string uri) : Decoder(std::move(uri), nullptr) {}
 Decoder::~Decoder() {
     avcodec_free_context(&mCodecContext);
     avformat_close_input(&mFormatContext);
-
-    if (mFormat != nullptr) {
-        // TODO: change mFormat to optional instead
-        delete mFormat;
-        mFormat = nullptr;
-    }
 }
 
 void Decoder::Configure(Format& format) {
@@ -74,7 +69,7 @@ void Decoder::Configure(Format& format) {
         mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
-        format.pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
+        format.pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
         SWS_BILINEAR,
         nullptr,
         nullptr,
@@ -84,11 +79,19 @@ void Decoder::Configure(Format& format) {
     format.width = mCodecContext->width;
     format.height = mCodecContext->height;
 
-    if (mFormat == nullptr) {
-        mFormat = new Format;
+    if (!mFormat.has_value()) {
+        mFormat = Format();
     }
-    *mFormat = format;
+    mFormat.value().pixelFormat = format.pixelFormat;
+    mFormat.value().width = format.width;
+    mFormat.value().height = format.height;
+    mFormat.value().fps = format.fps;
 
+    std::cout << "Codec configured with the following values:\n"
+              << "\tpixelFormat: " << mFormat.value().pixelFormat << ",\n"
+              << "\twidth: " << mFormat.value().width << ",\n"
+              << "\theight: " << mFormat.value().pixelFormat << ",\n"
+              << "\tfps: " << mFormat.value().fps << ",\n";
     mCodecState.store(CONFIGURED);
 }
 
@@ -113,13 +116,13 @@ void Decoder::Start() {
     }
 
     // Get the number of bytes required to store an image with the specified pixel format and resolution
-    int numBytes = av_image_get_buffer_size(
-        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+    int imageSizeInBytes = av_image_get_buffer_size(
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
         32
     );
-    uint8_t* buffer = (uint8_t*) av_malloc(numBytes * sizeof(uint8_t));
+    uint8_t* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
 
     // This will contain the frame in the final format that the user requested for. For example, if the client specified YUV420P when calling
     // configure, then we will convert from whichever color the source video is to YUV420P before sending the decoded frame to the client.
@@ -149,7 +152,7 @@ void Decoder::Start() {
         // linesize[2] (V/chroma) = 960 (same as the U plane)
         targetFrame->linesize,
         buffer,
-        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
         mCodecContext->width,
         mCodecContext->height,
         32
@@ -202,24 +205,24 @@ void Decoder::Start() {
                     // TODO: this must be freed. We could do it in the destructor, but then we'd have to create the videoSample on the heap
                     //  so that it doesn't get automatically destructed once we reach the end of the scope. We really just need to transfer
                     //  ownership of the data.
-                    videoSample.image = (uint8_t*) av_malloc(numBytes * sizeof(uint8_t));
+                    videoSample.image = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
 
                     av_image_fill_arrays(
                         videoSample.data,
                         videoSample.lineSize,
                         videoSample.image,
                         // ivanyeo: This seems strange; You have a != check for PIXEL_FORMAT_NONE but still you check for the type
-                        // of PIXEL_FORMAT_NONE in the toAVPixelFormat() call?
-                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? toAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                        // of PIXEL_FORMAT_NONE in the ToAVPixelFormat() call?
+                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
                         mCodecContext->width,
                         mCodecContext->height,
                         32
                     );
 
                     // ivanyeo: strange, why are you copying buffer into the videoSample.image here?
-                    std::memcpy(videoSample.image, buffer, numBytes * sizeof(uint8_t));
+                    std::memcpy(videoSample.image, buffer, imageSizeInBytes * sizeof(uint8_t));
 
-                    videoSample.pixelFormat = toPixelFormat(mFormat->pixelFormat);
+                    videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;
                     videoSample.pts = frame->pts;
@@ -229,10 +232,10 @@ void Decoder::Start() {
                     #pragma clang diagnostic ignored "-Wdeprecated-declarations"
                     videoSample.keyFrame = frame->key_frame == 1;
                     #pragma clang diagnostic pop
-                    videoSample.pictureType = toPictureType(frame->pict_type);
+                    videoSample.pictureType = ToPictureType(frame->pict_type);
                     videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
                     videoSample.eof = false;
-                    mPlaybackCallbacks->onVideoSample(videoSample);
+                    mPlaybackCallbacks->OnVideoSample(videoSample);
                 }
 
             }
@@ -243,7 +246,7 @@ void Decoder::Start() {
         if (mPlaybackCallbacks != nullptr) {
             VideoSample eof;
             eof.eof = true;
-            mPlaybackCallbacks->onVideoSample(eof);
+            mPlaybackCallbacks->OnVideoSample(eof);
         }
     }
 

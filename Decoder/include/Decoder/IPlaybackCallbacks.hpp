@@ -6,8 +6,8 @@
 
 class IPlaybackCallbacks {
 public:
-    virtual void onVideoSample(VideoSample videoSample) = 0;
-    virtual void onAudioSample(AudioSample videoSample) = 0;
+    virtual void OnVideoSample(VideoSample videoSample) = 0;
+    virtual void OnAudioSample(AudioSample videoSample) = 0;
 };
 
 #endif // VIDEODECODING_IPLAYBACKCALLBACKS_H

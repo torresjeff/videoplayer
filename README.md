@@ -34,7 +34,7 @@ A path can technically be any URI (e.g. a URL to an online video file also works
 
 #### Play a video file
 ```bash
-./play path/to/video/file
+./VideoPlayer path/to/video/file
 ```
 
 #### Print information of every frame in a video
