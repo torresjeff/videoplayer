@@ -5,6 +5,7 @@
 #include <exception>
 #include <optional>
 #include <string>
+#include <libavutil/frame.h>
 
 #include "Video.hpp"
 
@@ -56,6 +57,9 @@ private:
     const AVCodec* mCodec = nullptr;
     int mVideoStreamIndex = 0;
     SwsContext* mSwsContext = nullptr;
+
+private:
+    void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;
 };
 
 class DecoderException : public std::exception {
