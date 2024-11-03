@@ -1,7 +1,7 @@
 
-#include "VideoRenderer.hpp"
-#include "Window.hpp"
-#include "Events.h"
+#include "UI/VideoRenderer.hpp"
+#include "UI/Window.hpp"
+#include "UI/Events.h"
 
 #include <Decoder/Video.hpp>
 #include <SDL.h>

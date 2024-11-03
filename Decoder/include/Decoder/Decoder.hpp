@@ -69,4 +69,4 @@ private:
     std::string message;
 };
 
-#endif //VIDEODECODING_DECODER_H
+#endif // VIDEODECODING_DECODER_H

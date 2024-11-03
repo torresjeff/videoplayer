@@ -1,7 +1,10 @@
 #ifndef VIDEODECODING_VIDEORENDERER_H
 #define VIDEODECODING_VIDEORENDERER_H
 
-#include "VideoPlayerApp.hpp"
+#include "Decoder/Video.hpp"
+
+// ivanyeo: You need to do proper composition and encapsulation here if you want to keep your
+// ThreadSafeDeque private to the UI library; I'll move it to the public header space for now; Let's discuss.
 #include "ThreadSafeDeque.hpp"
 
 #include <SDL_rect.h>
