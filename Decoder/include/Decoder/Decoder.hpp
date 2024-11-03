@@ -5,14 +5,18 @@
 #include <exception>
 #include <optional>
 #include <string>
-#include <libavutil/frame.h>
+extern "C" {
+// Need this in order to use the AVPixelFormat enum type in the parameter list of methods
+#include <libavutil/avutil.h>
+}
 
 #include "Video.hpp"
 
-class IPlaybackCallbacks;
-class AVFormatContext;
-class AVCodecContext;
 class AVCodec;
+class AVCodecContext;
+class AVFormatContext;
+class AVFrame;
+class IPlaybackCallbacks;
 class SwsContext;
 
 class Decoder {

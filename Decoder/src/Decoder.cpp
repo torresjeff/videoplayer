@@ -90,7 +90,7 @@ void Decoder::Configure(Format& format) {
     std::cout << "Codec configured with the following values:\n"
               << "\tpixelFormat: " << mFormat.value().pixelFormat << ",\n"
               << "\twidth: " << mFormat.value().width << ",\n"
-              << "\theight: " << mFormat.value().pixelFormat << ",\n"
+              << "\theight: " << mFormat.value().height << ",\n"
               << "\tfps: " << mFormat.value().fps << ",\n";
     mCodecState.store(CONFIGURED);
 }
@@ -161,6 +161,8 @@ void Decoder::Start() {
                         frame);
 
                     VideoSample videoSample;
+                    std::memcpy(videoSample.data, targetFrame->data, sizeof videoSample.lineSize);
+                    std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
                     videoSample.image = buffer;
                     videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
                     videoSample.width = frame->width;

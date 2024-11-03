@@ -1,10 +1,10 @@
 #ifndef VIDEODECODING_VIDEOPLAYERAPP_H
 #define VIDEODECODING_VIDEOPLAYERAPP_H
 
-#include "App.hpp"
-#include "Window.hpp"
-
 #include <string>
+#include <UI/Window.hpp>
+
+#include "App.hpp"
 
 class VideoPlayerWindow : public ui::Window {
 public:

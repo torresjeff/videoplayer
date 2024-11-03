@@ -18,3 +18,4 @@ include(${CMAKE_SOURCE_DIR}/cmake/ffmpeg.cmake)
 
 add_subdirectory(Decoder)
 add_subdirectory(UI)
+add_subdirectory(VideoPlayer)
