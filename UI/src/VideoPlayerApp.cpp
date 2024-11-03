@@ -23,7 +23,7 @@ public:
 //                << ", height: " << videoSample.height
 //                << std::endl;
 
-        mVideoRenderer->QueueVideoSample(videoSample);
+        mVideoRenderer->QueueVideoSample(std::move(videoSample));
     }
 
     void OnAudioSample(AudioSample audioSample) override {

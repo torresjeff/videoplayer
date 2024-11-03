@@ -2,6 +2,9 @@
 #define VIDEODECODING_VIDEO_H
 
 #include <cstdint>
+#include <memory>
+
+#include "Decoder/Memory.hpp"
 
 #define MAX_DATA_POINTERS 8
 
@@ -64,7 +67,7 @@ struct VideoSample {
      * a vertically inverted iteration over image lines.
      */
     int lineSize[MAX_DATA_POINTERS];
-    uint8_t* image = nullptr;
+    AVUniquePtr<uint8_t> image = nullptr;
     PixelFormat pixelFormat;
     int width;
     int height;

@@ -3,13 +3,16 @@
 
 #include <atomic>
 #include <exception>
+#include <optional>
 #include <string>
 
-class Format;
+#include "Video.hpp"
+
 class IPlaybackCallbacks;
 class AVFormatContext;
 class AVCodecContext;
 class AVCodec;
+class AVFrame;
 class SwsContext;
 
 class Decoder {
@@ -46,7 +49,7 @@ private:
 
     std::string mUri;
     std::shared_ptr<IPlaybackCallbacks> mPlaybackCallbacks;
-    Format* mFormat = nullptr;
+    std::optional<Format> mFormat = std::nullopt;
     std::atomic<CodecState> mCodecState = UNKNOWN;
 
     AVFormatContext* mFormatContext = nullptr;
@@ -54,6 +57,8 @@ private:
     const AVCodec* mCodec = nullptr;
     int mVideoStreamIndex = 0;
     SwsContext* mSwsContext = nullptr;
+
+    AVUniquePtr<uint8_t> CreateImageBuffer(int imageSizeInBytes, AVFrame* targetFrame) const;
 };
 
 class DecoderException : public std::exception {

@@ -3,6 +3,7 @@
 #include "Window.hpp"
 #include "Events.h"
 
+#include <Decoder/Memory.hpp>
 #include <Decoder/Video.hpp>
 #include <SDL.h>
 #include <iostream>
@@ -47,7 +48,7 @@ void ui::VideoRenderer::Start() {
             continue;
         }
 
-        auto nextVideoSample = nextVideoSampleOpt.value();
+        auto nextVideoSample = std::move(nextVideoSampleOpt.value());
         if (nextVideoSample.eof) {
             std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
             Stop();
