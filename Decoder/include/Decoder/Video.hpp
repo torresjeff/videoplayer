@@ -36,13 +36,11 @@ struct Format {
 };
 
 struct VideoSample {
-    // ivanyeo: Yes, you need to copy it out otherwise it'll be destoryed/overritten based on the AVFrame*;
-    // TODO: does data/linesize need to be copied? Will the memory be de-allocated? Same for `lineSize`.
     /**
-     * pointer to the picture planes (e.g. Y, U, and V planes for YUV pictures).
+     * Pointer to the picture planes (e.g. Y (data[0]), U (data[1]), and V (data[2]) planes for YUV pictures).
      *
-     * @attention In case of video, the data[] pointers can point to the
-     * end of image data in order to reverse line order, when used in
+     * @attention The data[] pointers can point to the end of image
+     * data in order to reverse line order, when used in
      * combination with negative values in the linesize[] array.
      */
     uint8_t* data[MAX_DATA_POINTERS] = {nullptr};

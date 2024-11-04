@@ -1,7 +1,7 @@
 
-#include "VideoRenderer.hpp"
-#include "Window.hpp"
-#include "Events.h"
+#include "UI/VideoRenderer.hpp"
+#include "UI/Window.hpp"
+#include "UI/Events.h"
 
 #include <Decoder/Memory.hpp>
 #include <Decoder/Video.hpp>
@@ -42,13 +42,9 @@ void ui::VideoRenderer::Start() {
     auto referencePoint = std::chrono::steady_clock::now();
 
     while (mIsRunning.load()) {
-        auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
-        if (!nextVideoSampleOpt.has_value()) {
-            std::cerr << "[VideoRenderer] Buffer underrun has occurred" << std::endl;
-            continue;
-        }
+        // TODO: how does blocking here affect the referencePoint variable defined above? Will the steady_clock stop ticking?
+        auto nextVideoSample = mVideoSampleBuffer.pop_front_block();
 
-        auto nextVideoSample = std::move(nextVideoSampleOpt.value());
         if (nextVideoSample.eof) {
             std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
             Stop();

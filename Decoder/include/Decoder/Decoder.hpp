@@ -5,14 +5,19 @@
 #include <exception>
 #include <optional>
 #include <string>
+extern "C" {
+// Need this in order to use the AVPixelFormat enum type in the parameter list of methods
+#include <libavutil/avutil.h>
+}
 
 #include "Video.hpp"
 
-class IPlaybackCallbacks;
-class AVFormatContext;
-class AVCodecContext;
 class AVCodec;
+class AVCodecContext;
+class AVFormatContext;
 class AVFrame;
+class IPlaybackCallbacks;
+
 class SwsContext;
 
 class Decoder {
@@ -58,7 +63,9 @@ private:
     int mVideoStreamIndex = 0;
     SwsContext* mSwsContext = nullptr;
 
+private:
     AVUniquePtr<uint8_t> CreateImageBuffer(int imageSizeInBytes, AVFrame* targetFrame) const;
+    void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;
 };
 
 class DecoderException : public std::exception {
@@ -72,4 +79,4 @@ private:
     std::string message;
 };
 
-#endif //VIDEODECODING_DECODER_H
+#endif // VIDEODECODING_DECODER_H

@@ -1,4 +1,3 @@
-#include <iostream>
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -6,6 +5,8 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libswscale/swscale.h>
 }
+
+#include <iostream>
 
 /**
  * This program transmuxes from one container mFormat to another. It only does so for video (no audio).
@@ -169,7 +170,6 @@ int main(int argc, char* argv[]) {
     // Free allocated resources
 
     avcodec_free_context(&encoderContext);
-
 
     av_frame_free(&frame);
     avcodec_free_context(&decoderContext);

@@ -1,7 +1,10 @@
-#include "Decoder/Audio.hpp"
-#include "Decoder/IPlaybackCallbacks.hpp"
-#include "Decoder/Video.hpp"
-#include "VideoRenderer.hpp"
+#include <Decoder/Audio.hpp>
+#include <Decoder/Decoder.hpp>
+#include <Decoder/IPlaybackCallbacks.hpp>
+#include <Decoder/Video.hpp>
+#include <UI/VideoRenderer.hpp>
+#include <UI/Window.hpp>
+
 #include "VideoPlayerApp.hpp"
 
 #include <iostream>

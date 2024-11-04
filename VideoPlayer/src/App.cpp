@@ -1,5 +1,5 @@
 #include "App.hpp"
-#include "Events.h"
+#include <UI/Events.h>
 
 #include <SDL.h>
 #include <iostream>
