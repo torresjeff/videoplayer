@@ -1,9 +1,5 @@
 set(VIDEO_PLAYER_EXE_NAME VideoPlayer)
 
-# CMake generates a folder with the name "VideoPlayer" where it holds all the Make/Ninja files for this project, so if we don't set the output
-# name of the binary to something different than "VideoPlayer" it will conflict at the moment of linking. See: https://stackoverflow.com/a/75474627
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
-
 add_executable(${VIDEO_PLAYER_EXE_NAME}
     src/main.cpp
     src/VideoPlayerApp.cpp

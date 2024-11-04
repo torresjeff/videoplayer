@@ -21,7 +21,7 @@ From the root of the CMake project:
 mkdir build
 cd build
 cmake .. -DCMAKE_BUILD_TYPE=Debug
-cmake --bulid . --target all
+cmake --build . --target all
 ```
 
 * Note: Switch the `DCMAKE_BUILD_TYPE` to `Release` for optimized builds.
