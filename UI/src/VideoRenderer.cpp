@@ -41,13 +41,8 @@ void ui::VideoRenderer::Start() {
     auto referencePoint = std::chrono::steady_clock::now();
 
     while (mIsRunning.load()) {
-        auto nextVideoSampleOpt = mVideoSampleBuffer.pop_front();
-        if (!nextVideoSampleOpt.has_value()) {
-            std::cerr << "[VideoRenderer] Buffer underrun has occurred" << std::endl;
-            continue;
-        }
+        auto nextVideoSample = mVideoSampleBuffer.pop_front_block();
 
-        auto nextVideoSample = nextVideoSampleOpt.value();
         if (nextVideoSample.eof) {
             std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
             Stop();
