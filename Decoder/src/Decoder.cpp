@@ -161,7 +161,7 @@ void Decoder::Start() {
                         frame);
 
                     VideoSample videoSample;
-                    std::memcpy(videoSample.data, targetFrame->data, sizeof videoSample.lineSize);
+                    std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
                     std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
                     videoSample.image = buffer;
                     videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);

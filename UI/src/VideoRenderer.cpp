@@ -41,6 +41,7 @@ void ui::VideoRenderer::Start() {
     auto referencePoint = std::chrono::steady_clock::now();
 
     while (mIsRunning.load()) {
+        // TODO: how does blocking here affect the referencePoint variable defined above? Will the steady_clock stop ticking?
         auto nextVideoSample = mVideoSampleBuffer.pop_front_block();
 
         if (nextVideoSample.eof) {
