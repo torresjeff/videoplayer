@@ -58,7 +58,7 @@ void ui::VideoRenderer::Start() {
         if (elapsedInMillis > framePtsInMillis) {
             std::cerr << "Too late to present frame. Dropping frame! Frame PTS: " << framePtsInMillis << "ms, elapsed: "
                       << elapsedInMillis << "ms" << std::endl;
-            continue;
+//            continue;
         }
 
         if (framePtsInMillis > elapsedInMillis) {

@@ -64,7 +64,6 @@ private:
     SwsContext* mSwsContext = nullptr;
 
 private:
-    AVUniquePtr<uint8_t> CreateImageBuffer(int imageSizeInBytes, AVFrame* targetFrame) const;
     void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;
 };
 

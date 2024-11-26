@@ -118,7 +118,8 @@ void Decoder::Start() {
     }
 
     // Get the number of bytes required to store an image with the target pixel format and resolution
-    auto targetPixelFormat = mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt;
+    auto targetPixelFormat = mFormat.has_value() && mFormat.value().pixelFormat != PIXEL_FORMAT_NONE ?
+        ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt;
     int imageSizeInBytes = av_image_get_buffer_size(
         targetPixelFormat,
         mCodecContext->width,
@@ -126,12 +127,6 @@ void Decoder::Start() {
         32
     );
 
-    // This will contain the frame in the final format that the user requested for. For example, if the client specified YUV420P when calling
-    // configure, then we will convert from whichever color the source video is to YUV420P before sending the decoded frame to the client.
-    AVFrame* targetFrame = av_frame_alloc();
-    if (targetFrame == nullptr) {
-        throw DecoderException("Could not allocate target AVFrame!");
-    }
 
     // TODO: maintaining states is error-prone, easy to forget to update them, especially when you add more methods or when there are multiple
     //  points where you can change the state. Improve this?
@@ -153,21 +148,30 @@ void Decoder::Start() {
                     throw DecoderException("Error while decoding!");
                 }
 
+                // This will contain the frame in the final format that the user requested for. For example, if the client specified YUV420P when calling
+                // configure, then we will convert from whichever color the source video is to YUV420P before sending the decoded frame to the client.
+                AVFrame* targetFrame = av_frame_alloc();
+                if (targetFrame == nullptr) {
+                    throw DecoderException("Could not allocate target AVFrame!");
+                }
+
+
                 if (mPlaybackCallbacks != nullptr) {
                     // TODO: this memory must be freed by the client. This should be taken care of automatically if we wrap
                     //  this buffer in a unique ptr.
                     auto* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
                     ConvertImageToTargetFormat(
                         targetFrame,
-                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                        targetPixelFormat,
                         buffer,
-                        frame);
+                        frame
+                    );
 
                     VideoSample videoSample;
-                    std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
+                    std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.data));
                     std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
-                    videoSample.image = buffer;
-                    videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
+                    videoSample.image = MakeAVUnique<uint8_t>(buffer);
+                    videoSample.pixelFormat = ToPixelFormat(targetPixelFormat);
                     videoSample.width = frame->width;
                     videoSample.height = frame->height;
                     videoSample.pts = frame->pts;
@@ -195,18 +199,14 @@ void Decoder::Start() {
 
     Stop();
 
-    av_frame_free(&targetFrame);
+    // TODO: this must be freed
+//    av_frame_free(&targetFrame);
     av_frame_free(&frame);
     av_packet_free(&packet);
 }
 
-AVUniquePtr<uint8_t> Decoder::CreateImageBuffer(int imageSizeInBytes, AVFrame* targetFrame) const {
-    auto buffer = MakeAVUnique<uint8_t>(imageSizeInBytes);
-    return buffer;
-}
-
 void Decoder::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const {
-    av_image_fill_arrays(
+    if (av_image_fill_arrays(
         // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
         // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
         // In the case of YUV420P pixel format, there are 3 planes (Y, U, and V), so data[0], data[1], and data[2] will be initialized.
@@ -231,7 +231,9 @@ void Decoder::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat tar
         mCodecContext->width,
         mCodecContext->height,
         32
-    );
+    ) < 0) {
+        throw DecoderException("Error calling av_image_fillarrays for targetFrame!");
+    }
 
     // Convert the image into the format that we previously configured so that clients receive
     // images in whatever format they prefer.
