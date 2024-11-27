@@ -45,7 +45,7 @@ struct VideoSample {
      * end of image data in order to reverse line order, when used in
      * combination with negative values in the linesize[] array.
      */
-    uint8_t* data[MAX_DATA_POINTERS] = {nullptr};
+    uint8_t* data[MAX_DATA_POINTERS]{};
 
     /**
      * A positive or negative value, which is typically indicating
@@ -66,8 +66,8 @@ struct VideoSample {
      * @attention Line size values can be negative to achieve
      * a vertically inverted iteration over image lines.
      */
-    int lineSize[MAX_DATA_POINTERS];
-    AVUniquePtr<uint8_t> image = nullptr;
+    int lineSize[MAX_DATA_POINTERS]{};
+    AVUniquePtr<uint8_t> image{nullptr};
     PixelFormat pixelFormat;
     int width;
     int height;

@@ -1,13 +1,13 @@
 #ifndef VIDEODECODING_IPLAYBACKCALLBACKS_H
 #define VIDEODECODING_IPLAYBACKCALLBACKS_H
 
-#include <memory>
-
-class VideoSample;
-class AudioSample;
+struct VideoSample;
+struct AudioSample;
 
 class IPlaybackCallbacks {
 public:
+    virtual ~IPlaybackCallbacks() = default;
+
     virtual void OnVideoSample(VideoSample videoSample) = 0;
     virtual void OnAudioSample(AudioSample videoSample) = 0;
 };

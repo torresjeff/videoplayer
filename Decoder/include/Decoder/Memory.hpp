@@ -1,7 +1,6 @@
 #ifndef VIDEODECODING_MEMORY_HPP
 #define VIDEODECODING_MEMORY_HPP
 
-#include <memory>
 extern "C" {
 #include <libavutil/avutil.h>
 }
@@ -23,6 +22,7 @@ template<typename T>
 AVUniquePtr<T> MakeAVUnique(int numBytes) {
     auto buffer = (T*) av_malloc(numBytes * sizeof(T));
 
-    return AVUniquePtr<T>(buffer);
+    return std::move(AVUniquePtr<T>(buffer));
 }
+
 #endif //VIDEODECODING_MEMORY_HPP

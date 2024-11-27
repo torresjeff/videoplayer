@@ -31,7 +31,7 @@ Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks)
 
     av_dump_format(mFormatContext, 0, mUri.c_str(), 0);
 
-    for (int i = 0; i < mFormatContext->nb_streams; i++) {
+    for (unsigned int i = 0; i < mFormatContext->nb_streams; i++) {
         if (mFormatContext->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
             mVideoStreamIndex = i;
             break;
@@ -149,7 +149,9 @@ void Decoder::Start() {
 
                 if (ret == AVERROR(EAGAIN)) {
                     break;
-                } else if (ret < 0) {
+                }
+
+                if (ret < 0) {
                     throw DecoderException("Error while decoding!");
                 }
 
@@ -168,7 +170,7 @@ void Decoder::Start() {
                 );
 
                 if (mPlaybackCallbacks != nullptr) {
-                    VideoSample videoSample;
+                    VideoSample videoSample{};
 
                     // If we assign `buffer` (which contains the image in the final pixel format we specified) to videoSample.image directly
                     // instead of allocating new memory to copy the same image, we will keep overwriting the same buffer over and over when
@@ -267,7 +269,7 @@ AVUniquePtr<uint8_t> Decoder::CreateImageBuffer(int imageSizeInBytes, AVFrame* t
         32
     );
 
-    return buffer;
+    return std::move(buffer);
 }
 
 void Decoder::Stop() {

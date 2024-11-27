@@ -11,11 +11,12 @@ namespace ui::events {
 
 namespace ui {
     struct EventDrawTexture {
-        SDL_Texture* texture;
-        SDL_Rect rect;
-        SDL_Renderer* renderer;
-        uint8_t* data[MAX_DATA_POINTERS] = {nullptr};
-        int lineSize[MAX_DATA_POINTERS];
+        SDL_Texture* texture {};
+        SDL_Rect rect {};
+        AVUniquePtr<uint8_t> image{nullptr};
+        SDL_Renderer* renderer {};
+        uint8_t* data[MAX_DATA_POINTERS] {};
+        int lineSize[MAX_DATA_POINTERS] {};
     };
 
 }

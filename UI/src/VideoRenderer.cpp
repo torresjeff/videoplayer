@@ -81,7 +81,7 @@ void ui::VideoRenderer::Start() {
         rect.w = mWindow->GetWidth();
         rect.h = mWindow->GetHeight();
 
-        Render(nextVideoSample.data, nextVideoSample.lineSize, rect);
+        Render(nextVideoSample.data, nextVideoSample.lineSize, rect, std::move(nextVideoSample.image));
     }
 }
 
@@ -89,14 +89,15 @@ void ui::VideoRenderer::Stop() {
     mIsRunning.store(false);
 }
 
-void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect) {
+void ui::VideoRenderer::Render(uint8_t** pixelData, int* lineSize, SDL_Rect rect, AVUniquePtr<uint8_t> image) {
     // Rendering can only be done on the main thread, so queue up the job to render in the main thread
     // TODO: using a unique_ptr would ensure we transfer ownership.
     // ivanyeo: You could, but don't forget that SDL_PushEvent() copies the information into the event queue.
-    auto* eventDrawTexture = new EventDrawTexture;
+    auto eventDrawTexture = new EventDrawTexture;
     eventDrawTexture->renderer = mRenderer;
     eventDrawTexture->texture = mTexture;
     eventDrawTexture->rect = rect;
+    eventDrawTexture->image = std::move(image);
     std::memcpy(eventDrawTexture->data, pixelData, sizeof(eventDrawTexture->data));
     std::memcpy(eventDrawTexture->lineSize, lineSize, sizeof(eventDrawTexture->lineSize));
 

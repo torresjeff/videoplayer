@@ -10,6 +10,7 @@ AVPixelFormat ToAVPixelFormat(PixelFormat pixelFormat) {
             return AV_PIX_FMT_YUV420P;
         default:
             std::cerr << "Invalid PixelFormat: " << pixelFormat << std::endl;
+            return AV_PIX_FMT_NONE;
     }
 }
 

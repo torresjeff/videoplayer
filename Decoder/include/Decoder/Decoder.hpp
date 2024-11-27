@@ -9,11 +9,11 @@
 #include "Video.hpp"
 
 class IPlaybackCallbacks;
-class AVFormatContext;
-class AVCodecContext;
-class AVCodec;
-class AVFrame;
-class SwsContext;
+struct AVFormatContext;
+struct AVCodecContext;
+struct AVCodec;
+struct AVFrame;
+struct SwsContext;
 
 class Decoder {
 public:
