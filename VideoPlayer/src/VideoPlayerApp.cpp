@@ -44,22 +44,22 @@ VideoPlayerApp::VideoPlayerApp() : mPlayerWindow(VideoPlayerWindow("Video player
 void VideoPlayerApp::Play(const std::string& uri) {
     mPlayerWindow.BringToFront();
 
-    Decoder decoder(uri);
+    auto decoder = CreateDecoder(uri);
     Format format;
     format.pixelFormat = PIXEL_FORMAT_YUV420P;
-    decoder.Configure(format);
+    decoder->Configure(format);
 
     mPlayerWindow.SetWindowSize(format.width, format.height);
 
     std::shared_ptr<VideoRenderer> videoRenderer = std::make_shared<VideoRenderer>(&mPlayerWindow);
-    decoder.SetPlaybackCallbackListener(std::make_shared<PlaybackCallbackHandler>(videoRenderer));
+    decoder->SetPlaybackCallbackListener(std::make_shared<PlaybackCallbackHandler>(videoRenderer));
     std::cout << "play: fps: " << format.fps << std::endl;
     std::cout << "play: width: " << format.width << std::endl;
     std::cout << "play: height: " << format.height << std::endl;
 
     std::thread decoderThread([&decoder]() {
         // Start decoding frames, we should receive them in the callbacks in PlaybackCallbackHandler
-        decoder.Start();
+        decoder->Start();
     });
 
     std::thread renderingPresenterThread([&videoRenderer]() {
@@ -69,7 +69,7 @@ void VideoPlayerApp::Play(const std::string& uri) {
     Run();
 
 
-    decoder.Stop();
+    decoder->Stop();
     videoRenderer->Stop();
 
     decoderThread.join();

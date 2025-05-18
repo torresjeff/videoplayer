@@ -1,21 +1,20 @@
-#include "Decoder/Decoder.hpp"
-#include "Decoder/IPlaybackCallbacks.hpp"
-#include "Decoder/Video.hpp"
+#include "DecoderImpl.hpp"
 #include "Utils.hpp"
 
 extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
 #include <libavutil/imgutils.h>
-#include <libavutil/avutil.h>
-#include <libswscale/swscale.h>
 }
 
 #include <iostream>
 #include <string>
+#include <utility>
 
 
-Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks) : mUri(std::move(uri)), mPlaybackCallbacks(std::move(callbacks)) {
+std::unique_ptr<Decoder> CreateDecoder(std::string uri) {
+    return std::make_unique<DecoderImpl>(std::move(uri));
+}
+
+DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks) : mUri(std::move(uri)), mPlaybackCallbacks(std::move(callbacks)) {
     // TODO(Question): Ivan mentioned some of these FFmpeg functions are too expensive. What would be suitable replacements?
     int ret = 0;
     ret = avformat_open_input(&mFormatContext, mUri.c_str(), nullptr, nullptr);
@@ -55,14 +54,14 @@ Decoder::Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks)
     mCodecState.store(INITIALIZED);
 }
 
-Decoder::Decoder(std::string uri) : Decoder(std::move(uri), nullptr) {}
+DecoderImpl::DecoderImpl(std::string uri) : DecoderImpl(std::move(uri), nullptr) {}
 
-Decoder::~Decoder() {
+DecoderImpl::~DecoderImpl()  {
     avcodec_free_context(&mCodecContext);
     avformat_close_input(&mFormatContext);
 }
 
-void Decoder::Configure(Format& format) {
+void DecoderImpl::Configure(Format& format) {
     mSwsContext = sws_getContext(
         mCodecContext->width,
         mCodecContext->height,
@@ -95,7 +94,7 @@ void Decoder::Configure(Format& format) {
     mCodecState.store(CONFIGURED);
 }
 
-void Decoder::Start() {
+void DecoderImpl::Start() {
     if (mCodecState.load() < CONFIGURED) {
         throw DecoderException("Start called without any configuration. Did you forget to call Configure()?");
     }
@@ -198,8 +197,7 @@ void Decoder::Start() {
     av_packet_free(&packet);
 }
 
-void
-Decoder::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const {
+void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const {
     av_image_fill_arrays(
         // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
         // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
@@ -240,10 +238,10 @@ Decoder::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFo
     );
 }
 
-void Decoder::Stop() {
+void DecoderImpl::Stop() {
     mCodecState.store(STOPPED);
 }
 
-void Decoder::SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) {
+void DecoderImpl::SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) {
     mPlaybackCallbacks = std::move(playbackCallbackHandler);
 }

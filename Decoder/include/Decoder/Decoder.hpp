@@ -1,69 +1,30 @@
 #ifndef VIDEODECODING_DECODER_H
 #define VIDEODECODING_DECODER_H
 
-#include <atomic>
-#include <exception>
-#include <optional>
-#include <string>
-extern "C" {
-// Need this in order to use the AVPixelFormat enum type in the parameter list of methods
-#include <libavutil/avutil.h>
-}
-
+#include "IPlaybackCallbacks.hpp"
 #include "Video.hpp"
 
-class AVCodec;
-class AVCodecContext;
-class AVFormatContext;
-class AVFrame;
-class IPlaybackCallbacks;
-class SwsContext;
+#include <exception>
+#include <memory>
+#include <string>
 
 class Decoder {
 public:
-    explicit Decoder(std::string uri);
-    Decoder(std::string uri, std::shared_ptr<IPlaybackCallbacks> callbacks);
-
-    ~Decoder();
+    virtual ~Decoder() = default;
 
     /**
      * Specify certain configuration parameters that affect how the images are decoded.
-     *
-     * This method will populate the format.fps value, overwriting any value that's already there.
      */
-    void Configure(Format& format);
+    virtual void Configure(Format& format) = 0;
+
     /**
      * Must call Configure prior to Start in order to initialize codec parameters.
      */
-    void Start();
+    virtual void Start() = 0;
 
-    void Stop();
+    virtual void Stop() = 0;
 
-    void SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler);
-
-private:
-    enum CodecState {
-        UNKNOWN = -1,
-        ERROR,
-        INITIALIZED,
-        CONFIGURED,
-        STOPPED,
-        RUNNING
-    };
-
-    std::string mUri;
-    std::shared_ptr<IPlaybackCallbacks> mPlaybackCallbacks;
-    std::optional<Format> mFormat = std::nullopt;
-    std::atomic<CodecState> mCodecState = UNKNOWN;
-
-    AVFormatContext* mFormatContext = nullptr;
-    AVCodecContext* mCodecContext = nullptr;
-    const AVCodec* mCodec = nullptr;
-    int mVideoStreamIndex = 0;
-    SwsContext* mSwsContext = nullptr;
-
-private:
-    void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;
+    virtual void SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) = 0;
 };
 
 class DecoderException : public std::exception {
@@ -76,5 +37,7 @@ public:
 private:
     std::string message;
 };
+
+std::unique_ptr<Decoder> CreateDecoder(std::string uri);
 
 #endif // VIDEODECODING_DECODER_H
