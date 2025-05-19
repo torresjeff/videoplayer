@@ -10,7 +10,7 @@ namespace miniui {
 
 class MiniUI {
 public:
-    static MiniUI& GetInstance() {
+    static MiniUI& Instance() {
         static MiniUI instance;
         return instance;
     }
@@ -19,6 +19,8 @@ public:
     void Shutdown();
     void Run();
     void Stop() { mIsRunning = false; }
+
+    UIComponentRegistry& ComponentRegistry();
 private:
     bool mIsRunning;
     std::chrono::steady_clock::time_point mLastUpdateTime;

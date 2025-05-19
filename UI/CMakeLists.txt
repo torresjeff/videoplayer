@@ -7,6 +7,7 @@ add_library(${UI_LIB_NAME} STATIC
     src/MiniUI/Window.cpp
     src/MiniUI/MiniUI.cpp
     src/MiniUI/UIComponentRegistry.cpp
+    src/MiniUI/UIComponent.cpp
 )
 
 target_include_directories(${UI_LIB_NAME} PUBLIC include)

@@ -4,6 +4,7 @@ namespace miniui {
 
 void UIComponentRegistry::RegisterComponent(std::shared_ptr<UIComponent> component) {
     mComponents[component->Id()] = component;
+    component->Initialize();
 }
 
 void UIComponentRegistry::DeregisterComponent(std::string id) {

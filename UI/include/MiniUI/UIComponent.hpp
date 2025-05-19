@@ -9,8 +9,8 @@ namespace miniui {
 
 class UIComponent {
 public:
-    UIComponent(std::string id);
-    virtual ~UIComponent();
+    explicit UIComponent(std::string id);
+    virtual ~UIComponent() = default;
 
     // Lifecycle methods
     virtual bool Initialize() = 0;
@@ -21,8 +21,8 @@ public:
     // TODO: do not leak the SDL_Event type. We have to do some sort of translation from SDL_Events to our own type
     virtual bool HandleEvent(const SDL_Event& event);
 
-    std::string Id() const;
-    bool IsInitialized() const;
+    std::string Id() const { return mId; }
+    bool IsInitialized() const { return mInitialized; }
 private:
     std::string mId;
     bool mInitialized;

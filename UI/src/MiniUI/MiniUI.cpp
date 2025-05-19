@@ -66,4 +66,8 @@ void MiniUI::ProcessEvents() {
     }
 }
 
+UIComponentRegistry& MiniUI::ComponentRegistry() {
+    return *mUiComponentRegistry;
+}
+
 }
