@@ -7,7 +7,6 @@ extern "C" {
 
 #include <iostream>
 #include <string>
-#include <utility>
 
 
 std::unique_ptr<Decoder> CreateDecoder(std::string uri) {

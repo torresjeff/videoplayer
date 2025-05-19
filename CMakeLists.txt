@@ -3,6 +3,15 @@ project(videodecoding)
 
 set(CMAKE_CXX_STANDARD 20)
 
+option(ENABLE_SANITIZERS "Enable Clang/GCC sanitizers" ON)
+
+if(ENABLE_SANITIZERS)
+    set(SANITIZER_FLAGS "-fsanitize=address,undefined -fno-omit-frame-pointer")
+
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${SANITIZER_FLAGS}")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${SANITIZER_FLAGS}")
+endif()
+
 # SDL2
 find_package(SDL2 REQUIRED)
 
