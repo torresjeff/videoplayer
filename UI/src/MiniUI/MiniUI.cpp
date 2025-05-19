@@ -14,12 +14,14 @@ bool MiniUI::Initialize() {
 
     mUiComponentRegistry = { std::make_unique<UIComponentRegistry>() };
     mIsRunning = { true };
-    mLastUpdateTime = std::chrono::steady_clock::now();
+    mLastUpdateTime = { std::chrono::steady_clock::now() };
 
     return true;
 }
 
 void MiniUI::Shutdown() {
+    mUiComponentRegistry.reset();
+    mIsRunning = false;
     SDL_Quit();
 }
 
@@ -38,8 +40,8 @@ void MiniUI::Run() {
         mUiComponentRegistry->RenderAll();
 
 
-        auto frameEnd = std::chrono::steady_clock::now();
-        auto frameDuration = frameEnd - frameStart;
+        auto frameEnd{ std::chrono::steady_clock::now() };
+        auto frameDuration{ frameEnd - frameStart };
         if (frameDuration < TARGET_FRAME_DURATION) {
             std::this_thread::sleep_for(TARGET_FRAME_DURATION - frameDuration);
         }

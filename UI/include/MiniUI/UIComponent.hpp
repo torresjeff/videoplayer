@@ -22,7 +22,7 @@ public:
     virtual bool HandleEvent(const SDL_Event& event);
 
     std::string Id() const;
-    std::string IsInitialized() const;
+    bool IsInitialized() const;
 private:
     std::string mId;
     bool mInitialized;
