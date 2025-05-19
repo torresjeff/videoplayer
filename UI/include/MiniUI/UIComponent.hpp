@@ -5,6 +5,8 @@
 
 #include <string>
 
+namespace miniui {
+
 class UIComponent {
 public:
     UIComponent(std::string id);
@@ -25,5 +27,8 @@ private:
     std::string mId;
     bool mInitialized;
 };
+
+}
+
 
 #endif //VIDEODECODING_UICOMPONENT_HPP

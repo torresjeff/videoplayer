@@ -3,7 +3,10 @@
 
 #include "UIComponentRegistry.hpp"
 
+#include <chrono>
 #include <memory>
+
+namespace miniui {
 
 class MiniUI {
 public:
@@ -18,7 +21,13 @@ public:
     void Stop() { mIsRunning = false; }
 private:
     bool mIsRunning;
-    std::unique_ptr<UIComponentRegistry> mComponentRegistry;
+    std::chrono::steady_clock::time_point mLastUpdateTime;
+    std::unique_ptr<UIComponentRegistry> mUiComponentRegistry;
+
+private:
+    void ProcessEvents();
 };
+
+}
 
 #endif //VIDEODECODING_MINIUI_HPP

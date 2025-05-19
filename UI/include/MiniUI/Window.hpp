@@ -3,6 +3,8 @@
 
 #include "UIComponent.hpp"
 
+namespace miniui {
+
 class Window : public UIComponent {
 public:
     Window(std::string name);
@@ -19,5 +21,7 @@ private:
     size_t mWidth;
     size_t mHeight;
 };
+
+}
 
 #endif //VIDEODECODING_WINDOW_HPP
