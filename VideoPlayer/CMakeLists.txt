@@ -8,6 +8,12 @@ add_executable(${VIDEO_PLAYER_EXE_NAME}
 
 target_link_libraries(${VIDEO_PLAYER_EXE_NAME} PRIVATE SDL2::SDL2 ui decoder)
 
+add_executable(NewUITest
+    src/NewUITest.cpp
+)
+target_link_libraries(NewUITest PRIVATE SDL2::SDL2 ui decoder)
+
+
 # TODO: Switch/merge this with a proper build + packager in the future.
 # Apple specificities
 if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")

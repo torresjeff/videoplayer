@@ -10,10 +10,28 @@
 
 namespace miniui {
 
+template<typename T>
+concept UIComponentType = std::derived_from<T, UIComponent>;
+
 class UIComponentRegistry {
 public:
     UIComponentRegistry() = default;
     ~UIComponentRegistry() = default;
+
+    template<UIComponentType T>
+    std::shared_ptr<T> Instantiate(std::string id) {
+        std::shared_ptr<T> uiComponent = std::make_shared<T>();
+        uiComponent->mId = id;
+
+        if (!uiComponent->Initialize()) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not initialize component %s", uiComponent->Id().c_str());
+            return nullptr;
+        }
+
+        RegisterComponent(uiComponent);
+
+        return uiComponent;
+    }
 
     void RegisterComponent(std::shared_ptr<UIComponent> component);
     void DeregisterComponent(std::string id);

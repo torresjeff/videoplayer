@@ -12,6 +12,8 @@ bool MiniUI::Initialize() {
         return false;
     }
 
+    SDL_GL_SetSwapInterval(1);
+
     mUiComponentRegistry = { std::make_unique<UIComponentRegistry>() };
     mIsRunning = { true };
     mLastUpdateTime = { std::chrono::steady_clock::now() };

@@ -3,8 +3,14 @@
 namespace miniui {
 
 void UIComponentRegistry::RegisterComponent(std::shared_ptr<UIComponent> component) {
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "RegisterComponent called!!");
+    if (mComponents.find(component->Id()) != mComponents.end()) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Component %s has already been registered, can't register more than once!", component->Id().c_str());
+        return;
+    }
+
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "RegisterComponent completed!!");
     mComponents[component->Id()] = component;
-    component->Initialize();
 }
 
 void UIComponentRegistry::DeregisterComponent(std::string id) {

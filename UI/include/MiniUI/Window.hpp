@@ -5,21 +5,26 @@
 
 namespace miniui {
 
+
+
 class Window : public UIComponent {
 public:
-    Window(std::string name);
+    Window();
     ~Window();
 
-    bool Initialize() override;
-    void Update(float deltaTime) override;
-    void Render() override;
-    void Destroy() override;
+    bool Initialize() override = 0;
+    void Update(float deltaTime) override = 0;
+    void Render() override = 0;
+    void Destroy() override = 0;
 
-    size_t Width();
-    size_t Height();
+    void SetSize(int width, int height);
+    int Width();
+    int Height();
+
+    void SetTitle(const std::string& title);
+
 private:
-    size_t mWidth;
-    size_t mHeight;
+    SDL_Window* mWindow;
 };
 
 }
