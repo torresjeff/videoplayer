@@ -20,8 +20,8 @@ public:
     void SetSize(int width, int height);
     int Width();
     int Height();
-
     void SetTitle(const std::string& title);
+    void* Handle();
 
 private:
     SDL_Window* mWindow;

@@ -43,4 +43,9 @@ void Window::SetTitle(const std::string& title) {
     SDL_SetWindowTitle(mWindow, title.c_str());
 }
 
+void* Window::Handle() {
+    return mWindow;
+}
+
+
 }
