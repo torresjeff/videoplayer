@@ -5,7 +5,7 @@
 
 namespace miniui {
 
-bool MiniUI::Initialize() {
+bool MiniUI::Initialize(int argc, char** argv) {
     int ret = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER);
     if (ret < 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL: %s", SDL_GetError());
@@ -17,6 +17,9 @@ bool MiniUI::Initialize() {
     mUiComponentRegistry = { std::make_unique<UIComponentRegistry>() };
     mIsRunning = { true };
     mLastUpdateTime = { std::chrono::steady_clock::now() };
+
+    this->argc = argc;
+    this->argv = argv;
 
     return true;
 }

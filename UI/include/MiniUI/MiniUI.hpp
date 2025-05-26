@@ -15,18 +15,24 @@ public:
         return instance;
     }
 
-    bool Initialize();
+    bool Initialize(int argc, char** argv);
     void Shutdown();
     void Run();
     void Stop() { mIsRunning = false; }
+
+    int Argc() { return argc; }
+    char** Argv() { return argv; }
 
     UIComponentRegistry& ComponentRegistry();
 private:
     bool mIsRunning;
     std::chrono::steady_clock::time_point mLastUpdateTime;
     std::unique_ptr<UIComponentRegistry> mUiComponentRegistry;
+    int argc;
+    char** argv;
 
 private:
+//    MiniUI(int argc, char** argv) : mIsRunning{false}, argc{argc}, argv{argv} {}
     void ProcessEvents();
 };
 

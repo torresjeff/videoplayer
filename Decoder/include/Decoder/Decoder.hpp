@@ -19,11 +19,15 @@ public:
 
     /**
      * Must call Configure prior to Start in order to initialize codec parameters.
+     * Creates a worker thread that handles the decoding.
      */
     virtual void Start() = 0;
 
     virtual void Stop() = 0;
 
+    /**
+     * These callbacks are invoked from the same thread that was launched with `Start`.
+     */
     virtual void SetPlaybackCallbackListener(std::shared_ptr<IPlaybackCallbacks> playbackCallbackHandler) = 0;
 };
 

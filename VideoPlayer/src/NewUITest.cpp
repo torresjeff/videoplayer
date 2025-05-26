@@ -2,11 +2,9 @@
 
 #include <MiniUI/MiniUI.hpp>
 
-#include <string>
-
-int main() {
+int main(int argc, char** argv) {
     auto& miniUi = miniui::MiniUI::Instance();
-    miniUi.Initialize();
+    miniUi.Initialize(argc, argv);
 
     auto uiComponentRegistry = miniUi.ComponentRegistry();
     uiComponentRegistry.Instantiate<VideoPlayerWindow>("MainWindow");

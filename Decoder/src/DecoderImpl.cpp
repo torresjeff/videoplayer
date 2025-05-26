@@ -7,6 +7,7 @@ extern "C" {
 
 #include <iostream>
 #include <string>
+#include <thread>
 
 
 std::unique_ptr<Decoder> CreateDecoder(std::string uri) {
@@ -113,14 +114,6 @@ void DecoderImpl::Start() {
         throw DecoderException("Could not allocate AVFrame!");
     }
 
-    // Get the number of bytes required to store an image with the target pixel format and resolution
-    int imageSizeInBytes = av_image_get_buffer_size(
-        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-        mCodecContext->width,
-        mCodecContext->height,
-        32
-    );
-
     // This will contain the frame in the final format that the user requested for. For example, if the client specified YUV420P when calling
     // configure, then we will convert from whichever color the source video is to YUV420P before sending the decoded frame to the client.
     AVFrame* targetFrame = av_frame_alloc();
@@ -128,72 +121,95 @@ void DecoderImpl::Start() {
         throw DecoderException("Could not allocate target AVFrame!");
     }
 
-    // TODO: maintaining states is error-prone, easy to forget to update them, especially when you add more methods or when there are multiple
-    //  points where you can change the state. Improve this?
-    mCodecState.store(RUNNING);
-    // The codec state can be changed externally if a client invokes Stop().
-    while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
-        if (packet->stream_index == mVideoStreamIndex) {
-            ret = avcodec_send_packet(mCodecContext, packet);
-            if (ret < 0) {
-                throw DecoderException("Error sending packet for decoding!");
-            }
+    std::thread t{[packet, frame, targetFrame, this]() mutable {
+        std::cout << "Launched decoder thread" << std::endl;
 
-            while (ret >= 0 && mCodecState.load() == RUNNING) {
-                ret = avcodec_receive_frame(mCodecContext, frame);
+        // Get the number of bytes required to store an image with the target pixel format and resolution
+        int imageSizeInBytes = av_image_get_buffer_size(
+            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+            mCodecContext->width,
+            mCodecContext->height,
+            32
+        );
 
-                if (ret == AVERROR(EAGAIN)) {
+        int ret{};
+
+        // TODO: maintaining states is error-prone, easy to forget to update them, especially when you add more methods or when there are multiple
+        //  points where you can change the state. Improve this?
+        mCodecState.store(RUNNING);
+        // The codec state can be changed externally if a client invokes Stop().
+        while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
+            if (packet->stream_index == mVideoStreamIndex) {
+                ret = avcodec_send_packet(mCodecContext, packet);
+                if (ret < 0) {
+                    std::cout << "Error sending packet for decoding!" << std::endl;
                     break;
-                } else if (ret < 0) {
-                    throw DecoderException("Error while decoding!");
                 }
 
-                if (mPlaybackCallbacks != nullptr) {
-                    // TODO: this memory must be freed by the client. This should be taken care of automatically if we wrap
-                    //  this buffer in a unique ptr.
-                    auto* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
-                    ConvertImageToTargetFormat(
-                        targetFrame,
-                        mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-                        buffer,
-                        frame);
+                while (ret >= 0 && mCodecState.load() == RUNNING) {
+                    ret = avcodec_receive_frame(mCodecContext, frame);
 
-                    VideoSample videoSample;
-                    std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
-                    std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
-                    videoSample.image = buffer;
-                    videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
-                    videoSample.width = frame->width;
-                    videoSample.height = frame->height;
-                    videoSample.pts = frame->pts;
-                    videoSample.keyFrame = frame->flags & AV_FRAME_FLAG_KEY;
-                    videoSample.pictureType = ToPictureType(frame->pict_type);
-                    videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
-                    videoSample.eof = false;
+                    if (ret == AVERROR(EAGAIN)) {
+                        break;
+                    } else if (ret < 0) {
+                        std::cout << "Error while decoding!" << std::endl;
+                        break;
+                    }
 
-                    mPlaybackCallbacks->OnVideoSample(videoSample);
+                    if (mPlaybackCallbacks != nullptr) {
+                        // TODO: this memory must be freed by the client. This should be taken care of automatically if we wrap
+                        //  this buffer in a unique ptr.
+                        auto* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
+                        ConvertImageToTargetFormat(
+                            targetFrame,
+                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                            buffer,
+                            frame);
+
+                        VideoSample videoSample;
+                        std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
+                        std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
+                        videoSample.image = buffer;
+                        videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
+                        videoSample.width = frame->width;
+                        videoSample.height = frame->height;
+                        videoSample.pts = frame->pts;
+                        videoSample.keyFrame = frame->flags & AV_FRAME_FLAG_KEY;
+                        videoSample.pictureType = ToPictureType(frame->pict_type);
+                        videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
+                        videoSample.eof = false;
+
+                        mPlaybackCallbacks->OnVideoSample(videoSample);
+                    }
+
                 }
-
             }
         }
-    }
 
-    if (ret == AVERROR_EOF) {
-        if (mPlaybackCallbacks != nullptr) {
-            VideoSample eof;
-            eof.eof = true;
-            mPlaybackCallbacks->OnVideoSample(eof);
+        if (ret == AVERROR_EOF) {
+            if (mPlaybackCallbacks != nullptr) {
+                VideoSample eof;
+                eof.eof = true;
+                mPlaybackCallbacks->OnVideoSample(eof);
+            }
+
+            std::cout << "Finished decoding" << std::endl;
+
+            Stop();
+        } else {
+            // If it's not EOF, then we had an error.
+            mCodecState.store(ERROR);
         }
-    }
 
 
-    std::cout << "Finished decoding" << std::endl;
 
-    Stop();
+        av_frame_free(&targetFrame);
+        av_frame_free(&frame);
+        av_packet_free(&packet);
+    }};
+    // Let this run in the background
+    t.detach();
 
-    av_frame_free(&targetFrame);
-    av_frame_free(&frame);
-    av_packet_free(&packet);
 }
 
 void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const {
