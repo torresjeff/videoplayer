@@ -81,6 +81,7 @@ void miniui::VideoRenderer::Start() {
             Render(nextVideoSample.data, nextVideoSample.lineSize, rect);
         }
     }};
+    t.detach();
 }
 
 void miniui::VideoRenderer::Stop() {
