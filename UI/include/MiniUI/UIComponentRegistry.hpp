@@ -18,9 +18,9 @@ public:
     UIComponentRegistry() = default;
     ~UIComponentRegistry() = default;
 
-    template<UIComponentType T>
-    std::shared_ptr<T> Instantiate(std::string id) {
-        std::shared_ptr<T> uiComponent = std::make_shared<T>();
+    template<UIComponentType T, typename... Args>
+    std::shared_ptr<T> Instantiate(std::string id, Args&&... args) {
+        std::shared_ptr<T> uiComponent = std::make_shared<T>(std::forward<Args>(args)...);
         uiComponent->mId = id;
 
         if (!uiComponent->Initialize()) {
@@ -29,6 +29,7 @@ public:
         }
 
         RegisterComponent(uiComponent);
+        uiComponent->mInitialized = true;
 
         return uiComponent;
     }

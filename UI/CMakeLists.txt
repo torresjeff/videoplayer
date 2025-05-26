@@ -9,6 +9,7 @@ add_library(${UI_LIB_NAME} STATIC
     src/MiniUI/UIComponentRegistry.cpp
     src/MiniUI/UIComponent.cpp
     src/MiniUI/VideoRenderer.cpp
+    src/MiniUI/Events.cpp
 )
 
 target_include_directories(${UI_LIB_NAME} PUBLIC include)

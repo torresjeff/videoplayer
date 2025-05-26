@@ -12,13 +12,17 @@
 
 class VideoPlayerWindow : public miniui::Window, public std::enable_shared_from_this<VideoPlayerWindow>, public IPlaybackCallbacks {
     std::unique_ptr<Decoder> mDecoder;
-    std::unique_ptr<miniui::VideoRenderer> mVideoRenderer;
+    std::shared_ptr<miniui::VideoRenderer> mVideoRenderer;
 public:
     bool Initialize() override {
         char** args = miniui::MiniUI::Instance().Argv();
         std::filesystem::path videoFilePath{args[1]};
         auto title = std::string{"Video Player: "} + videoFilePath.filename().generic_string();
         SetTitle(title);
+
+        // mVideoRenderer = std::make_unique<miniui::VideoRenderer>(this);
+        mVideoRenderer = miniui::MiniUI::Instance().ComponentRegistry().Instantiate<miniui::VideoRenderer>("VideoRenderer", this);
+        mVideoRenderer->Start();
 
         Format format;
         format.pixelFormat = PIXEL_FORMAT_YUV420P;
@@ -28,8 +32,6 @@ public:
         mDecoder->Configure(format);
         mDecoder->Start();
 
-        mVideoRenderer = std::make_unique<miniui::VideoRenderer>(this);
-        mVideoRenderer->Start();
 
         return true;
     }
@@ -47,13 +49,14 @@ public:
     }
 
     void OnVideoSample(VideoSample videoSample) override {
-        std::cout << "Received frame. "
-                  << "Frame type: " << videoSample.GetPictureTypeChar()
-                  << ", key frame: " << videoSample.keyFrame
-                  << ", PTS: " << videoSample.pts
-                  << ", width: " << videoSample.width
-                  << ", height: " << videoSample.height
-                  << std::endl;
+        // std::cout << "Received frame. "
+        //           << "Frame type: " << videoSample.GetPictureTypeChar()
+        //           << ", key frame: " << videoSample.keyFrame
+        //           << ", PTS: " << videoSample.pts
+        //           << ", width: " << videoSample.width
+        //           << ", height: " << videoSample.height
+        //           << std::endl;
+        mVideoRenderer->QueueVideoSample(videoSample);
     }
 
     void OnAudioSample(AudioSample videoSample) override {

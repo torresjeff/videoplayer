@@ -4,7 +4,6 @@
 #include <thread>
 
 namespace miniui {
-
 bool MiniUI::Initialize(int argc, char** argv) {
     int ret = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER);
     if (ret < 0) {
@@ -14,9 +13,9 @@ bool MiniUI::Initialize(int argc, char** argv) {
 
     SDL_GL_SetSwapInterval(1);
 
-    mUiComponentRegistry = { std::make_unique<UIComponentRegistry>() };
-    mIsRunning = { true };
-    mLastUpdateTime = { std::chrono::steady_clock::now() };
+    mUiComponentRegistry = {std::make_unique<UIComponentRegistry>()};
+    mIsRunning = {true};
+    mLastUpdateTime = {std::chrono::steady_clock::now()};
 
     this->argc = argc;
     this->argv = argv;
@@ -31,13 +30,13 @@ void MiniUI::Shutdown() {
 }
 
 void MiniUI::Run() {
-    const int TARGET_FPS{ 60 };
-    const std::chrono::milliseconds TARGET_FRAME_DURATION{1000 / TARGET_FPS };
+    const int TARGET_FPS{60};
+    const std::chrono::milliseconds TARGET_FRAME_DURATION{1000 / TARGET_FPS};
 
     while (mIsRunning) {
         auto frameStart = std::chrono::steady_clock::now();
 
-        auto deltaTime = std::chrono::duration<float>{ frameStart - mLastUpdateTime }.count();
+        auto deltaTime = std::chrono::duration<float>{frameStart - mLastUpdateTime}.count();
         mLastUpdateTime = frameStart;
 
         ProcessEvents();
@@ -45,15 +44,12 @@ void MiniUI::Run() {
         mUiComponentRegistry->RenderAll();
 
 
-        auto frameEnd{ std::chrono::steady_clock::now() };
-        auto frameDuration{ frameEnd - frameStart };
+        auto frameEnd{std::chrono::steady_clock::now()};
+        auto frameDuration{frameEnd - frameStart};
         if (frameDuration < TARGET_FRAME_DURATION) {
             std::this_thread::sleep_for(TARGET_FRAME_DURATION - frameDuration);
         }
-
     }
-
-
 }
 
 void MiniUI::ProcessEvents() {
@@ -66,13 +62,15 @@ void MiniUI::ProcessEvents() {
             return;
         }
 
-        mUiComponentRegistry->DispatchEvent(event);
 
+        if (event.type == SDL_USEREVENT) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Dispatching user event");
+        }
+        mUiComponentRegistry->DispatchEvent(event);
     }
 }
 
 UIComponentRegistry& MiniUI::ComponentRegistry() {
     return *mUiComponentRegistry;
 }
-
 }

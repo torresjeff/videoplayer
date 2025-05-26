@@ -2,7 +2,7 @@
 
 namespace miniui {
 
-Window::Window() : UIComponent{} {
+Window::Window() {
     // TODO: should this be initialized in the constructor or in the Initialize() method?
     //  I think it should be in Initialize() because from the constructor our "framework" is still
     //  not aware of the existence of the new window. Plus, what if a window is instantiated but never used?
@@ -19,6 +19,7 @@ Window::Window() : UIComponent{} {
 }
 
 Window::~Window() {
+    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Window destructor invoked.");
     SDL_DestroyWindow(mWindow);
 }
 

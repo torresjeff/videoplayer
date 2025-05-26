@@ -27,8 +27,9 @@ public:
 
     std::string Id() const { return mId; }
     bool IsInitialized() const { return mInitialized; }
-private:
+protected:
     std::string mId;
+private:
     bool mInitialized;
 };
 

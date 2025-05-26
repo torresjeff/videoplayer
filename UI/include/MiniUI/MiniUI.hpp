@@ -28,6 +28,7 @@ private:
     bool mIsRunning;
     std::chrono::steady_clock::time_point mLastUpdateTime;
     std::unique_ptr<UIComponentRegistry> mUiComponentRegistry;
+
     int argc;
     char** argv;
 
