@@ -45,6 +45,9 @@ private:
     SDL_Renderer* mRenderer;
     SDL_Texture* mTexture;
 
+    int mCurrentTextureWidth{};
+    int mCurrentTextureHeight{};
+
     uint8_t** pixelData;
     int* lineSize;
 

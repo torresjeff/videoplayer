@@ -12,6 +12,8 @@ add_executable(NewUITest
     src/NewUITest.cpp
 )
 target_link_libraries(NewUITest PRIVATE SDL2::SDL2 ui decoder)
+target_link_options(NewUITest PRIVATE -fsanitize=address,undefined)
+
 
 
 # TODO: Switch/merge this with a proper build + packager in the future.

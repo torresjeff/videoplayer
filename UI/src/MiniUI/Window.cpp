@@ -28,15 +28,15 @@ void Window::SetSize(int width, int height) {
 }
 
 int Window::Width() {
-    int w, h;
-    SDL_GetWindowSize(mWindow, &w, &h);
+    int w;
+    SDL_GetWindowSize(mWindow, &w, nullptr);
     return w;
 
 }
 
 int Window::Height() {
-    int w, h;
-    SDL_GetWindowSize(mWindow, &w, &h);
+    int h;
+    SDL_GetWindowSize(mWindow, nullptr, &h);
     return h;
 }
 

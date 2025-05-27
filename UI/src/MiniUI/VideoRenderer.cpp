@@ -9,24 +9,18 @@
 #include <iostream>
 #include <thread>
 
-miniui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window) {
+miniui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window), mTexture(nullptr) {
     mRenderer = SDL_CreateRenderer(
         (SDL_Window*) mWindow->Handle(),
         -1,
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE
     );
-
-    mTexture = SDL_CreateTexture(
-        mRenderer,
-        SDL_PIXELFORMAT_YV12,
-        SDL_TEXTUREACCESS_STREAMING,
-        mWindow->Width(),
-        mWindow->Height()
-    );
 }
 
 miniui::VideoRenderer::~VideoRenderer() {
-    SDL_DestroyTexture(mTexture);
+    if (mTexture != nullptr) {
+        SDL_DestroyTexture(mTexture);
+    }
     SDL_DestroyRenderer(mRenderer);
 }
 
@@ -52,6 +46,22 @@ void miniui::VideoRenderer::Start() {
                     std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
                     Stop();
                     return;
+                }
+
+
+                if (nextVideoSample.width != mCurrentTextureWidth || nextVideoSample.height != mCurrentTextureHeight) {
+                    if (!mTexture) {
+                        mTexture = SDL_CreateTexture(
+                            mRenderer,
+                            SDL_PIXELFORMAT_YV12,
+                            SDL_TEXTUREACCESS_STREAMING,
+                            nextVideoSample.width,
+                            nextVideoSample.height
+                        );
+                    }
+
+                    mCurrentTextureWidth = nextVideoSample.width;
+                    mCurrentTextureHeight = nextVideoSample.height;
                 }
 
                 auto framePtsInMillis = (long long) (1000 * nextVideoSample.pts * nextVideoSample.timebase);
@@ -107,7 +117,6 @@ void miniui::VideoRenderer::QueueRender(uint8_t** pixelData, int* lineSize, SDL_
     event.user.data1 = eventDrawTexture;
     event.user.data2 = nullptr;
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Pushing custom event");
     // Push the custom event to the event queue
     // From the SDL docs: "This function is thread-safe, and can be called from other threads safely."
     SDL_PushEvent(&event);
@@ -115,7 +124,6 @@ void miniui::VideoRenderer::QueueRender(uint8_t** pixelData, int* lineSize, SDL_
 
 bool miniui::VideoRenderer::HandleEvent(const SDL_Event& event) {
     if (event.type == EVENT_DRAW_TEXTURE) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Handling EVENT_DRAW_TEXTURE in VideoRenderer");
         auto* drawTextureEvent = static_cast<EventDrawTexture*>(event.user.data1);
         if (drawTextureEvent->rendererId == mId) {
             PresentFrame();
@@ -148,6 +156,7 @@ void miniui::VideoRenderer::PresentFrame() {
     );
 
     SDL_RenderClear(mRenderer);
+
 
     SDL_RenderCopy(
         mRenderer,

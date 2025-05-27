@@ -62,10 +62,6 @@ void MiniUI::ProcessEvents() {
             return;
         }
 
-
-        if (event.type == SDL_USEREVENT) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Dispatching user event");
-        }
         mUiComponentRegistry->DispatchEvent(event);
     }
 }
