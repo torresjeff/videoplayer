@@ -135,11 +135,29 @@ bool miniui::VideoRenderer::HandleEvent(const SDL_Event& event) {
 }
 
 void miniui::VideoRenderer::PresentFrame() {
-    // eventDrawTexture->renderer = mRenderer;
-    // eventDrawTexture->texture = mTexture;
-    // eventDrawTexture->rect = rect;
-    // std::memcpy(eventDrawTexture->data, pixelData, sizeof(eventDrawTexture->data));
-    // std::memcpy(eventDrawTexture->lineSize, lineSize, sizeof(eventDrawTexture->lineSize));
+    int windowWidth, windowHeight;
+    SDL_GetRendererOutputSize(mRenderer, &windowWidth, &windowHeight);
+
+    float windowAspectRatio = (float) windowWidth / (float) windowHeight;
+    float textureAspectRatio = (float) mCurrentTextureWidth / (float) mCurrentTextureHeight;
+
+    SDL_Rect destinationRect;
+    // Apply letterboxing/pillarboxing depending on aspect ratio
+    if (textureAspectRatio > windowAspectRatio) {
+        // Video is wider than window
+        destinationRect.w = windowWidth;
+        destinationRect.h = windowWidth / textureAspectRatio;
+        destinationRect.x = 0;
+        destinationRect.y = (windowHeight - destinationRect.h) / 2;
+    } else {
+        // Video is taller than window
+        destinationRect.w = windowHeight * textureAspectRatio;
+        destinationRect.h = windowHeight;
+        destinationRect.x = (windowWidth - destinationRect.w) / 2;
+        destinationRect.y = 0;
+
+    }
+
 
     // All of these functions must be called from the main thread
     // TODO: lock pixelData/lineSize so that the worker thread cannot change its values while the main thread
@@ -162,7 +180,7 @@ void miniui::VideoRenderer::PresentFrame() {
         mRenderer,
         mTexture,
         nullptr,
-        nullptr
+        &destinationRect
     );
 
     SDL_RenderPresent(mRenderer);
