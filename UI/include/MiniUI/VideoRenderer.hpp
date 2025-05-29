@@ -52,7 +52,7 @@ private:
     int* lineSize;
 
 private:
-    void QueueRender(uint8_t *pixelData[8], int lineSize[8], SDL_Rect rect);
+    void QueueRender(uint8_t *pixelData[8], int lineSize[8]);
     void PresentFrame();
 };
 

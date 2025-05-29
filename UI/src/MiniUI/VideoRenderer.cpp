@@ -85,13 +85,7 @@ void miniui::VideoRenderer::Start() {
                     SDL_Delay(framePtsInMillis - elapsedInMillis);
                 }
 
-                SDL_Rect rect;
-                rect.x = 0;
-                rect.y = 0;
-                rect.w = mWindow->Width();
-                rect.h = mWindow->Height();
-
-                QueueRender(nextVideoSample.data, nextVideoSample.lineSize, rect);
+                QueueRender(nextVideoSample.data, nextVideoSample.lineSize);
             }
         }
     };
@@ -102,7 +96,7 @@ void miniui::VideoRenderer::Stop() {
     mIsRunning.store(false);
 }
 
-void miniui::VideoRenderer::QueueRender(uint8_t** pixelData, int* lineSize, SDL_Rect rect) {
+void miniui::VideoRenderer::QueueRender(uint8_t** pixelData, int* lineSize) {
     // Rendering can only be done on the main thread, so queue up the request to render in the main thread
     auto* eventDrawTexture = new EventDrawTexture{};
     eventDrawTexture->rendererId = mId;
