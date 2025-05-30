@@ -73,6 +73,12 @@ struct VideoSample {
     // If true, this sample indicates that it's the end of the stream
     bool eof;
 
+    // TODO: REMOVE THIS METHOD!! This is disgusting 🤮 I'm ashamed of myself!!
+    //  Just did this to validate that this was the only source of memory leaks in the
+    //  program (and it was!). The memory of `image` is being freed from the VideoRenderer side now
+    //  by invoking this method and the leak is gone!
+    void free();
+
     char GetPictureTypeChar() {
         switch (pictureType) {
             case PICTURE_TYPE_I:  return 'I';

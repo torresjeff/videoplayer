@@ -40,7 +40,7 @@ void miniui::VideoRenderer::Start() {
 
             while (mIsRunning.load()) {
                 // TODO: how does blocking here affect the referencePoint variable defined above? Will the steady_clock stop ticking?
-                auto nextVideoSample = mVideoSampleBuffer.pop_front_block();
+                auto nextVideoSample = mVideoSampleBuffer.pop_front();
 
                 if (nextVideoSample.eof) {
                     std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
@@ -85,10 +85,12 @@ void miniui::VideoRenderer::Start() {
                     SDL_Delay(framePtsInMillis - elapsedInMillis);
                 }
 
-                QueueRender(nextVideoSample.data, nextVideoSample.lineSize);
+                QueueRender(nextVideoSample);
             }
         }
     };
+    // TODO: detaching means we can no longer join on this thread. How will we know when the renderer has finished?
+    //  Should we instead return the thread handle so that the user can join on the thread if they wish to do so?
     t.detach();
 }
 
@@ -96,15 +98,17 @@ void miniui::VideoRenderer::Stop() {
     mIsRunning.store(false);
 }
 
-void miniui::VideoRenderer::QueueRender(uint8_t** pixelData, int* lineSize) {
+void miniui::VideoRenderer::QueueRender(const VideoSample& videoSample) {
     // Rendering can only be done on the main thread, so queue up the request to render in the main thread
     auto* eventDrawTexture = new EventDrawTexture{};
     eventDrawTexture->rendererId = mId;
 
 
-    this->pixelData = pixelData;
-    this->lineSize = lineSize;
+    this->nextVideoSample = videoSample;
 
+    // We can not directly render here because this method doesn't run in the main thread,
+    // so we just signal the main thread that we're ready to render and wait until we receive
+    // the event and handle it from the main thread (see HandleEvent method).
     SDL_Event event;
     SDL_memset(&event, 0, sizeof(event)); // Clear the event memory
     event.type = EVENT_DRAW_TEXTURE;
@@ -149,7 +153,6 @@ void miniui::VideoRenderer::PresentFrame() {
         destinationRect.h = windowHeight;
         destinationRect.x = (windowWidth - destinationRect.w) / 2;
         destinationRect.y = 0;
-
     }
 
 
@@ -159,12 +162,12 @@ void miniui::VideoRenderer::PresentFrame() {
     SDL_UpdateYUVTexture(
         mTexture, // the texture to update
         nullptr, // a pointer to the rectangle of pixels to update, or NULL to update the entire texture
-        pixelData[0], // the raw pixel drawTextureEvent for the Y plane
-        lineSize[0], // the number of bytes between rows of pixel drawTextureEvent for the Y plane
-        pixelData[1], // the raw pixel drawTextureEvent for the U plane
-        lineSize[1], // the number of bytes between rows of pixel drawTextureEvent for the U plane
-        pixelData[2], // the raw pixel drawTextureEvent for the V plane
-        lineSize[2] // the number of bytes between rows of pixel drawTextureEvent for the V plane
+        nextVideoSample.data[0], // the raw pixel drawTextureEvent for the Y plane
+        nextVideoSample.lineSize[0], // the number of bytes between rows of pixel drawTextureEvent for the Y plane
+        nextVideoSample.data[1], // the raw pixel drawTextureEvent for the U plane
+        nextVideoSample.lineSize[1], // the number of bytes between rows of pixel drawTextureEvent for the U plane
+        nextVideoSample.data[2], // the raw pixel drawTextureEvent for the V plane
+        nextVideoSample.lineSize[2] // the number of bytes between rows of pixel drawTextureEvent for the V plane
     );
 
     SDL_RenderClear(mRenderer);
@@ -178,6 +181,7 @@ void miniui::VideoRenderer::PresentFrame() {
     );
 
     SDL_RenderPresent(mRenderer);
+    nextVideoSample.free();
 }
 
 bool miniui::VideoRenderer::Initialize() {

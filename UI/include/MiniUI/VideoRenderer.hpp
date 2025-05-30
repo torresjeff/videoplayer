@@ -48,11 +48,10 @@ private:
     int mCurrentTextureWidth{};
     int mCurrentTextureHeight{};
 
-    uint8_t** pixelData;
-    int* lineSize;
+    VideoSample nextVideoSample{};
 
 private:
-    void QueueRender(uint8_t *pixelData[8], int lineSize[8]);
+    void QueueRender(const VideoSample& videoSample);
     void PresentFrame();
 };
 

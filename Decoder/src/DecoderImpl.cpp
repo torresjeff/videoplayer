@@ -151,8 +151,9 @@ void DecoderImpl::Start() {
 
                     if (ret == AVERROR(EAGAIN)) {
                         break;
-                    } else if (ret < 0) {
-                        std::cout << "Error while decoding!" << std::endl;
+                    }
+                    if (ret < 0) {
+                        std::cout << "Error while decoding! " << av_err2str(ret) << std::endl;
                         break;
                     }
 
@@ -200,8 +201,6 @@ void DecoderImpl::Start() {
             // If it's not EOF, then we had an error.
             mCodecState.store(ERROR);
         }
-
-
 
         av_frame_free(&targetFrame);
         av_frame_free(&frame);
