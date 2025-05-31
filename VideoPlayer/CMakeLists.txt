@@ -1,7 +1,7 @@
 set(VIDEO_PLAYER_EXE_NAME VideoPlayer)
 
 add_executable(${VIDEO_PLAYER_EXE_NAME}
-    src/NewUITest.cpp
+    src/VideoPlayer.cpp
 )
 target_link_libraries(${VIDEO_PLAYER_EXE_NAME} PRIVATE SDL2::SDL2 ui decoder)
 target_link_options(${VIDEO_PLAYER_EXE_NAME} PRIVATE -fsanitize=address,undefined)

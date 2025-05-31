@@ -187,11 +187,5 @@ bool miniui::VideoRenderer::Initialize() {
     return true;
 }
 
-void miniui::VideoRenderer::Update(float deltaTime) {
-}
-
-void miniui::VideoRenderer::Render() {
-}
-
 void miniui::VideoRenderer::Destroy() {
 }

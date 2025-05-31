@@ -36,14 +36,6 @@ public:
         return true;
     }
 
-    void Update(float deltaTime) override {
-
-    }
-
-    void Render() override {
-
-    }
-
     void Destroy() override {
 
     }

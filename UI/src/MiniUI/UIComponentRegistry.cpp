@@ -20,22 +20,6 @@ void UIComponentRegistry::DeregisterComponent(std::string id) {
     }
 }
 
-void UIComponentRegistry::UpdateAll(float deltaTime) {
-    for (auto& component : mComponents) {
-        if (component.second->IsInitialized()) {
-            component.second->Update(deltaTime);
-        }
-    }
-}
-
-void UIComponentRegistry::RenderAll() {
-    for (auto& component : mComponents) {
-        if (component.second->IsInitialized()) {
-            component.second->Render();
-        }
-    }
-}
-
 void UIComponentRegistry::DispatchEvent(const SDL_Event& event) {
     for (auto& component : mComponents) {
         if (component.second->IsInitialized()) {

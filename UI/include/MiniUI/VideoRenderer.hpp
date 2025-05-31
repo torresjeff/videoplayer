@@ -21,8 +21,6 @@ public:
     ~VideoRenderer();
 
     bool Initialize() override;
-    void Update(float deltaTime) override;
-    void Render() override;
     void Destroy() override;
 
     /**

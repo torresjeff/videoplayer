@@ -37,9 +37,6 @@ public:
     void RegisterComponent(std::shared_ptr<UIComponent> component);
     void DeregisterComponent(std::string id);
 
-    void UpdateAll(float deltaTime);
-    void RenderAll();
-
     // Dispatch event to all components that are registered
     void DispatchEvent(const SDL_Event& event);
 

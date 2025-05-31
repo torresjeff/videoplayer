@@ -30,25 +30,8 @@ void MiniUI::Shutdown() {
 }
 
 void MiniUI::Run() {
-    const int TARGET_FPS{60};
-    const std::chrono::milliseconds TARGET_FRAME_DURATION{1000 / TARGET_FPS};
-
     while (mIsRunning) {
-        auto frameStart = std::chrono::steady_clock::now();
-
-        auto deltaTime = std::chrono::duration<float>{frameStart - mLastUpdateTime}.count();
-        mLastUpdateTime = frameStart;
-
         ProcessEvents();
-        mUiComponentRegistry->UpdateAll(deltaTime);
-        mUiComponentRegistry->RenderAll();
-
-
-        auto frameEnd{std::chrono::steady_clock::now()};
-        auto frameDuration{frameEnd - frameStart};
-        if (frameDuration < TARGET_FRAME_DURATION) {
-            std::this_thread::sleep_for(TARGET_FRAME_DURATION - frameDuration);
-        }
     }
 }
 

@@ -13,8 +13,6 @@ public:
     ~Window();
 
     bool Initialize() override = 0;
-    void Update(float deltaTime) override = 0;
-    void Render() override = 0;
     void Destroy() override = 0;
 
     void SetSize(int width, int height);

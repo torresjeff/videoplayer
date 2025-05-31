@@ -18,8 +18,6 @@ public:
 
     // Lifecycle methods
     virtual bool Initialize() = 0;
-    virtual void Update(float deltaTime) = 0;
-    virtual void Render() = 0;
     virtual void Destroy() = 0;
 
     // TODO: do not leak the SDL_Event type. We have to do some sort of translation from SDL_Events to our own type
