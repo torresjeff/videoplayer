@@ -3,6 +3,8 @@
 
 #include <SDL.h>
 
+#include <string>
+
 
 namespace miniui {
 

@@ -1,4 +1,4 @@
-#include "UI/Events.h"
+#include "MiniUI/Events.h"
 
 // ivanyeo: You need to register the event here and check for the error, e.g.
 //
