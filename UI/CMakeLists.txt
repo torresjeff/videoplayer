@@ -1,12 +1,12 @@
 set(UI_LIB_NAME ui)
 
 add_library(${UI_LIB_NAME} STATIC
-    src/MiniUI/Window.cpp
-    src/MiniUI/MiniUI.cpp
-    src/MiniUI/UIComponentRegistry.cpp
-    src/MiniUI/UIComponent.cpp
-    src/MiniUI/VideoRenderer.cpp
-    src/MiniUI/Events.cpp
+    src/Window.cpp
+    src/MiniUI.cpp
+    src/UIComponentRegistry.cpp
+    src/UIComponent.cpp
+    src/VideoRenderer.cpp
+    src/Events.cpp
 )
 
 target_include_directories(${UI_LIB_NAME} PUBLIC include)
