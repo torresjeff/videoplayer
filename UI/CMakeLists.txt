@@ -4,7 +4,6 @@ add_library(${UI_LIB_NAME} STATIC
     src/Window.cpp
     src/MiniUI.cpp
     src/UIComponentRegistry.cpp
-    src/UIComponent.cpp
     src/VideoRenderer.cpp
     src/Events.cpp
 )

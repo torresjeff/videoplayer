@@ -13,7 +13,7 @@ class UIComponent {
     friend class UIComponentRegistry;
 
 public:
-    explicit UIComponent();
+    explicit UIComponent() : mInitialized{false} {}
     virtual ~UIComponent() = default;
 
     // Lifecycle methods
