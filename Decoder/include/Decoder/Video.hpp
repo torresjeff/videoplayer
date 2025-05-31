@@ -32,7 +32,21 @@ struct Format {
     int height = 0;
 };
 
-struct VideoSample {
+struct VideoSample final {
+    VideoSample() = default;
+
+    /**
+     * Avoid copying video samples as this is an expensive operation.
+     * @param other video sample to copy.
+     */
+    VideoSample(const VideoSample& other);
+    VideoSample& operator=(const VideoSample& other);
+
+    VideoSample(VideoSample&& videoSample) noexcept;
+    VideoSample& operator=(VideoSample&& other) noexcept;
+
+    ~VideoSample();
+
     /**
      * Pointer to the picture planes (e.g. Y (data[0]), U (data[1]), and V (data[2]) planes for YUV pictures).
      *
@@ -61,23 +75,23 @@ struct VideoSample {
      * @attention Line size values can be negative to achieve
      * a vertically inverted iteration over image lines.
      */
-    int lineSize[MAX_DATA_POINTERS];
-    uint8_t* image = nullptr;
-    PixelFormat pixelFormat;
-    int width;
-    int height;
-    int64_t pts;
-    bool keyFrame;
-    PictureType pictureType;
-    double timebase;
-    // If true, this sample indicates that it's the end of the stream
-    bool eof;
+    int lineSize[MAX_DATA_POINTERS]{};
 
-    // TODO: REMOVE THIS METHOD!! This is disgusting 🤮 I'm ashamed of myself!!
-    //  Just did this to validate that this was the only source of memory leaks in the
-    //  program (and it was!). The memory of `image` is being freed from the VideoRenderer side now
-    //  by invoking this method and the leak is gone!
-    void free();
+    /**
+     * The video sample owns the image data and will free it on destruction.
+     * Setting the `image` property assumes a transfer of ownership.
+     */
+    uint8_t* image{nullptr};
+
+    PixelFormat pixelFormat = PIXEL_FORMAT_UNKNOWN;
+    int width{};
+    int height{};
+    int64_t pts{};
+    bool keyFrame{};
+    PictureType pictureType = PICTURE_TYPE_UNKNOWN;
+    double timebase{};
+    // If true, this sample indicates that it's the end of the stream
+    bool eof{};
 
     char GetPictureTypeChar() {
         switch (pictureType) {

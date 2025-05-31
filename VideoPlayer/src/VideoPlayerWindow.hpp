@@ -48,7 +48,7 @@ public:
 
     }
 
-    void OnVideoSample(VideoSample videoSample) override {
+    void OnVideoSample(VideoSample&& videoSample) override {
         // std::cout << "Received frame. "
         //           << "Frame type: " << videoSample.GetPictureTypeChar()
         //           << ", key frame: " << videoSample.keyFrame
@@ -56,10 +56,10 @@ public:
         //           << ", width: " << videoSample.width
         //           << ", height: " << videoSample.height
         //           << std::endl;
-        mVideoRenderer->QueueVideoSample(videoSample);
+        mVideoRenderer->QueueVideoSample(std::move(videoSample));
     }
 
-    void OnAudioSample(AudioSample videoSample) override {
+    void OnAudioSample(AudioSample&& videoSample) override {
 
     }
 

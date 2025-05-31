@@ -79,7 +79,7 @@ void DecoderImpl::Configure(Format& format) {
     format.height = mCodecContext->height;
 
     if (!mFormat.has_value()) {
-        mFormat = Format();
+        mFormat = Format{};
     }
     mFormat.value().pixelFormat = format.pixelFormat;
     mFormat.value().width = format.width;
@@ -87,10 +87,10 @@ void DecoderImpl::Configure(Format& format) {
     mFormat.value().fps = format.fps;
 
     std::cout << "Codec configured with the following values:\n"
-              << "\tpixelFormat: " << mFormat.value().pixelFormat << ",\n"
-              << "\twidth: " << mFormat.value().width << ",\n"
-              << "\theight: " << mFormat.value().height << ",\n"
-              << "\tfps: " << mFormat.value().fps << ",\n";
+                 "    pixelFormat: " << mFormat.value().pixelFormat << ",\n"
+                 "    width: " << mFormat.value().width << ",\n"
+                 "    height: " << mFormat.value().height << ",\n"
+                 "    fps: " << mFormat.value().fps << ",\n";
     mCodecState.store(CONFIGURED);
 }
 
@@ -150,6 +150,7 @@ void DecoderImpl::Start() {
                     ret = avcodec_receive_frame(mCodecContext, frame);
 
                     if (ret == AVERROR(EAGAIN)) {
+                        // Not enough data to decode, try again later
                         break;
                     }
                     if (ret < 0) {
@@ -167,7 +168,7 @@ void DecoderImpl::Start() {
                             buffer,
                             frame);
 
-                        VideoSample videoSample;
+                        VideoSample videoSample{};
                         std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
                         std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
                         videoSample.image = buffer;
@@ -180,7 +181,7 @@ void DecoderImpl::Start() {
                         videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
                         videoSample.eof = false;
 
-                        mPlaybackCallbacks->OnVideoSample(videoSample);
+                        mPlaybackCallbacks->OnVideoSample(std::move(videoSample));
                     }
 
                 }
@@ -191,7 +192,7 @@ void DecoderImpl::Start() {
             if (mPlaybackCallbacks != nullptr) {
                 VideoSample eof;
                 eof.eof = true;
-                mPlaybackCallbacks->OnVideoSample(eof);
+                mPlaybackCallbacks->OnVideoSample(std::move(eof));
             }
 
             std::cout << "Finished decoding" << std::endl;

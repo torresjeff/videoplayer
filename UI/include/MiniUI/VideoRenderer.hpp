@@ -32,7 +32,7 @@ public:
     void Start();
     void Stop();
 
-    void QueueVideoSample(VideoSample videoSample);
+    void QueueVideoSample(VideoSample&& videoSample);
 
     bool HandleEvent(const SDL_Event& event) override;
 
@@ -51,7 +51,7 @@ private:
     VideoSample nextVideoSample{};
 
 private:
-    void QueueRender(const VideoSample& videoSample);
+    void QueueRender(VideoSample&& videoSample);
     void PresentFrame();
 };
 

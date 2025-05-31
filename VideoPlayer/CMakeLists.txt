@@ -1,20 +1,10 @@
 set(VIDEO_PLAYER_EXE_NAME VideoPlayer)
 
 add_executable(${VIDEO_PLAYER_EXE_NAME}
-    src/main.cpp
-    src/VideoPlayerApp.cpp
-    src/App.cpp
-)
-
-target_link_libraries(${VIDEO_PLAYER_EXE_NAME} PRIVATE SDL2::SDL2 ui decoder)
-
-add_executable(NewUITest
     src/NewUITest.cpp
 )
-target_link_libraries(NewUITest PRIVATE SDL2::SDL2 ui decoder)
-target_link_options(NewUITest PRIVATE -fsanitize=address,undefined)
-
-
+target_link_libraries(${VIDEO_PLAYER_EXE_NAME} PRIVATE SDL2::SDL2 ui decoder)
+target_link_options(${VIDEO_PLAYER_EXE_NAME} PRIVATE -fsanitize=address,undefined)
 
 # TODO: Switch/merge this with a proper build + packager in the future.
 # Apple specificities

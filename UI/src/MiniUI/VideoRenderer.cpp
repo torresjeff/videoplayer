@@ -24,7 +24,7 @@ miniui::VideoRenderer::~VideoRenderer() {
     SDL_DestroyRenderer(mRenderer);
 }
 
-void miniui::VideoRenderer::QueueVideoSample(VideoSample videoSample) {
+void miniui::VideoRenderer::QueueVideoSample(VideoSample&& videoSample) {
     mVideoSampleBuffer.push_back(std::move(videoSample));
 }
 
@@ -85,7 +85,7 @@ void miniui::VideoRenderer::Start() {
                     SDL_Delay(framePtsInMillis - elapsedInMillis);
                 }
 
-                QueueRender(nextVideoSample);
+                QueueRender(std::move(nextVideoSample));
             }
         }
     };
@@ -98,13 +98,13 @@ void miniui::VideoRenderer::Stop() {
     mIsRunning.store(false);
 }
 
-void miniui::VideoRenderer::QueueRender(const VideoSample& videoSample) {
+void miniui::VideoRenderer::QueueRender(VideoSample&& videoSample) {
     // Rendering can only be done on the main thread, so queue up the request to render in the main thread
     auto* eventDrawTexture = new EventDrawTexture{};
     eventDrawTexture->rendererId = mId;
 
 
-    this->nextVideoSample = videoSample;
+    this->nextVideoSample = std::move(videoSample);
 
     // We can not directly render here because this method doesn't run in the main thread,
     // so we just signal the main thread that we're ready to render and wait until we receive
@@ -181,7 +181,6 @@ void miniui::VideoRenderer::PresentFrame() {
     );
 
     SDL_RenderPresent(mRenderer);
-    nextVideoSample.free();
 }
 
 bool miniui::VideoRenderer::Initialize() {

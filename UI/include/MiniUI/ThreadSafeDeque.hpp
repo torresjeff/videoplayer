@@ -109,7 +109,7 @@ public:
         deque.pop_front();
 
         notFullCv.notify_one();
-        return value;
+        return std::move(value);
     }
 
     std::optional<T> try_pop_back() {
@@ -134,7 +134,7 @@ public:
         deque.pop_back();
 
         notFullCv.notify_one();
-        return value;
+        return std::move(value);
     }
 
     bool empty() const {
