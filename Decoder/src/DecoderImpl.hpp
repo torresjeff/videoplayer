@@ -54,11 +54,12 @@ private:
     std::optional<Format> mFormat = std::nullopt;
     std::atomic<CodecState> mCodecState = UNKNOWN;
 
-    AVFormatContext* mFormatContext = nullptr;
-    AVCodecContext* mCodecContext = nullptr;
-    const AVCodec* mCodec = nullptr;
-    int mVideoStreamIndex = 0;
-    SwsContext* mSwsContext = nullptr;
+    AVFormatContext* mFormatContext{};
+    AVCodecContext* mVideoCodecContext{};
+    const AVCodec* mVideoCodec{};
+    int mVideoStreamIndex{-1};
+    int mAudioStreamIndex{-1};
+    SwsContext* mSwsContext{};
 
 private:
     void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;

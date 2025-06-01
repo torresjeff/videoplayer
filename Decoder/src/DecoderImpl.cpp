@@ -30,25 +30,26 @@ DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> ca
     av_dump_format(mFormatContext, 0, mUri.c_str(), 0);
 
     for (int i = 0; i < mFormatContext->nb_streams; i++) {
-        if (mFormatContext->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
+        if (mFormatContext->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO
+            && mVideoStreamIndex == -1) {
             mVideoStreamIndex = i;
-            break;
+        } else if (mFormatContext->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO
+            && mAudioStreamIndex == -1) {
+            mAudioStreamIndex = i;
         }
     }
 
-    if (mVideoStreamIndex == -1) {
-        throw DecoderException("Could not find video stream");
-    }
+    if (mVideoStreamIndex != -1) {
+        mVideoCodec = avcodec_find_decoder(mFormatContext->streams[mVideoStreamIndex]->codecpar->codec_id);
+        if (mVideoCodec == nullptr) {
+            throw DecoderException("Unsupported codec!");
+        }
 
-    mCodec = avcodec_find_decoder(mFormatContext->streams[mVideoStreamIndex]->codecpar->codec_id);
-    if (mCodec == nullptr) {
-        throw DecoderException("Unsupported codec!");
-    }
-
-    mCodecContext = avcodec_alloc_context3(mCodec);
-    ret = avcodec_parameters_to_context(mCodecContext, mFormatContext->streams[mVideoStreamIndex]->codecpar);
-    if (ret != 0) {
-        throw DecoderException("Could not copy codec context!");
+        mVideoCodecContext = avcodec_alloc_context3(mVideoCodec);
+        ret = avcodec_parameters_to_context(mVideoCodecContext, mFormatContext->streams[mVideoStreamIndex]->codecpar);
+        if (ret != 0) {
+            throw DecoderException("Could not copy codec context!");
+        }
     }
 
     mCodecState.store(INITIALIZED);
@@ -57,26 +58,26 @@ DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> ca
 DecoderImpl::DecoderImpl(std::string uri) : DecoderImpl(std::move(uri), nullptr) {}
 
 DecoderImpl::~DecoderImpl()  {
-    avcodec_free_context(&mCodecContext);
+    avcodec_free_context(&mVideoCodecContext);
     avformat_close_input(&mFormatContext);
 }
 
 void DecoderImpl::Configure(Format& format) {
     mSwsContext = sws_getContext(
-        mCodecContext->width,
-        mCodecContext->height,
-        mCodecContext->pix_fmt,
-        mCodecContext->width,
-        mCodecContext->height,
-        format.pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(format.pixelFormat) : mCodecContext->pix_fmt,
+        mVideoCodecContext->width,
+        mVideoCodecContext->height,
+        mVideoCodecContext->pix_fmt,
+        mVideoCodecContext->width,
+        mVideoCodecContext->height,
+        format.pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(format.pixelFormat) : mVideoCodecContext->pix_fmt,
         SWS_BILINEAR,
         nullptr,
         nullptr,
         nullptr);
 
     format.fps = av_q2d(mFormatContext->streams[mVideoStreamIndex]->r_frame_rate);
-    format.width = mCodecContext->width;
-    format.height = mCodecContext->height;
+    format.width = mVideoCodecContext->width;
+    format.height = mVideoCodecContext->height;
 
     if (!mFormat.has_value()) {
         mFormat = Format{};
@@ -99,7 +100,7 @@ void DecoderImpl::Start() {
         throw DecoderException("Start called without any configuration. Did you forget to call Configure()?");
     }
 
-    int ret = avcodec_open2(mCodecContext, mCodec, nullptr);
+    int ret = avcodec_open2(mVideoCodecContext, mVideoCodec, nullptr);
     if (ret != 0) {
         throw DecoderException("Could not open codec!");
     }
@@ -126,9 +127,9 @@ void DecoderImpl::Start() {
 
         // Get the number of bytes required to store an image with the target pixel format and resolution
         int imageSizeInBytes = av_image_get_buffer_size(
-            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
-            mCodecContext->width,
-            mCodecContext->height,
+            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mVideoCodecContext->pix_fmt,
+            mVideoCodecContext->width,
+            mVideoCodecContext->height,
             32
         );
 
@@ -140,14 +141,14 @@ void DecoderImpl::Start() {
         // The codec state can be changed externally if a client invokes Stop().
         while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
             if (packet->stream_index == mVideoStreamIndex) {
-                ret = avcodec_send_packet(mCodecContext, packet);
+                ret = avcodec_send_packet(mVideoCodecContext, packet);
                 if (ret < 0) {
                     std::cout << "Error sending packet for decoding!" << std::endl;
                     break;
                 }
 
                 while (ret >= 0 && mCodecState.load() == RUNNING) {
-                    ret = avcodec_receive_frame(mCodecContext, frame);
+                    ret = avcodec_receive_frame(mVideoCodecContext, frame);
 
                     if (ret == AVERROR(EAGAIN)) {
                         // Not enough data to decode, try again later
@@ -164,7 +165,7 @@ void DecoderImpl::Start() {
                         auto* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
                         ConvertImageToTargetFormat(
                             targetFrame,
-                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mCodecContext->pix_fmt,
+                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mVideoCodecContext->pix_fmt,
                             buffer,
                             frame);
 
@@ -235,8 +236,8 @@ void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat
         targetFrame->linesize,
         buffer,
         targetFormat,
-        mCodecContext->width,
-        mCodecContext->height,
+        mVideoCodecContext->width,
+        mVideoCodecContext->height,
         32
     );
 
@@ -247,7 +248,7 @@ void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat
         (uint8_t  const * const *)srcFrame->data,
         srcFrame->linesize,
         0,
-        mCodecContext->height,
+        mVideoCodecContext->height,
         targetFrame->data,
         targetFrame->linesize
     );
