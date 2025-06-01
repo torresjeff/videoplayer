@@ -115,23 +115,9 @@ void DecoderImpl::Start() {
         throw DecoderException("Could not allocate AVFrame!");
     }
 
-    // This will contain the frame in the final format that the user requested for. For example, if the client specified YUV420P when calling
-    // configure, then we will convert from whichever color the source video is to YUV420P before sending the decoded frame to the client.
-    AVFrame* targetFrame = av_frame_alloc();
-    if (targetFrame == nullptr) {
-        throw DecoderException("Could not allocate target AVFrame!");
-    }
-
-    std::thread t{[packet, frame, targetFrame, this]() mutable {
+    std::thread t{[packet, frame, this]() mutable {
         std::cout << "Launched decoder thread" << std::endl;
 
-        // Get the number of bytes required to store an image with the target pixel format and resolution
-        int imageSizeInBytes = av_image_get_buffer_size(
-            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mVideoCodecContext->pix_fmt,
-            mVideoCodecContext->width,
-            mVideoCodecContext->height,
-            32
-        );
 
         int ret{};
 
@@ -160,29 +146,7 @@ void DecoderImpl::Start() {
                     }
 
                     if (mPlaybackCallbacks != nullptr) {
-                        // TODO: this memory must be freed by the client. This should be taken care of automatically if we wrap
-                        //  this buffer in a unique ptr.
-                        auto* buffer = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
-                        ConvertImageToTargetFormat(
-                            targetFrame,
-                            mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mVideoCodecContext->pix_fmt,
-                            buffer,
-                            frame);
-
-                        VideoSample videoSample{};
-                        std::memcpy(videoSample.data, targetFrame->data, sizeof(videoSample.lineSize));
-                        std::memcpy(videoSample.lineSize, targetFrame->linesize, sizeof(videoSample.lineSize));
-                        videoSample.image = buffer;
-                        videoSample.pixelFormat = ToPixelFormat(mFormat->pixelFormat);
-                        videoSample.width = frame->width;
-                        videoSample.height = frame->height;
-                        videoSample.pts = frame->pts;
-                        videoSample.keyFrame = frame->flags & AV_FRAME_FLAG_KEY;
-                        videoSample.pictureType = ToPictureType(frame->pict_type);
-                        videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
-                        videoSample.eof = false;
-
-                        mPlaybackCallbacks->OnVideoSample(std::move(videoSample));
+                        mPlaybackCallbacks->OnVideoSample(std::move(CreateVideoSample(frame)));
                     }
 
                 }
@@ -191,7 +155,7 @@ void DecoderImpl::Start() {
 
         if (ret == AVERROR_EOF) {
             if (mPlaybackCallbacks != nullptr) {
-                VideoSample eof;
+                VideoSample eof{};
                 eof.eof = true;
                 mPlaybackCallbacks->OnVideoSample(std::move(eof));
             }
@@ -204,7 +168,6 @@ void DecoderImpl::Start() {
             mCodecState.store(ERROR);
         }
 
-        av_frame_free(&targetFrame);
         av_frame_free(&frame);
         av_packet_free(&packet);
     }};
@@ -213,7 +176,28 @@ void DecoderImpl::Start() {
 
 }
 
-void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const {
+VideoSample DecoderImpl::CreateVideoSample(const AVFrame* frame) const {
+    AVPixelFormat targetFormat = mFormat->pixelFormat != PIXEL_FORMAT_NONE ? ToAVPixelFormat(mFormat->pixelFormat) : mVideoCodecContext->pix_fmt;
+
+    // Get the number of bytes required to store an image with the target pixel format and resolution
+    int imageSizeInBytes = av_image_get_buffer_size(
+        targetFormat,
+        mVideoCodecContext->width,
+        mVideoCodecContext->height,
+        32
+    );
+
+    VideoSample videoSample{};
+    videoSample.pixelFormat = ToPixelFormat(targetFormat);
+    videoSample.width = frame->width;
+    videoSample.height = frame->height;
+    videoSample.pts = frame->pts;
+    videoSample.keyFrame = frame->flags & AV_FRAME_FLAG_KEY;
+    videoSample.pictureType = ToPictureType(frame->pict_type);
+    videoSample.timebase = av_q2d(mFormatContext->streams[mVideoStreamIndex]->time_base);
+    videoSample.eof = false;
+
+    videoSample.image = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
     av_image_fill_arrays(
         // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
         // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
@@ -228,13 +212,13 @@ void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat
         //                                  block of pixels, luma will need information for all 4 pixels (4 bytes of luma information), while chroma will be subsampled
         //                                  and the same value is used for the 4 pixels, so it only needs 1 byte.
         //                                  So in the end, data[2] will point to: buffer + resolution(Y) + resolution(U) = buffer + resolution(Y) + resolution(Y)/4
-        targetFrame->data,
+        videoSample.data,
         // The linesizes will depend on the pixel format. For example, for a 1920 x 1080 image with YUV420P pixel format:
         // linesize[0] (Y/luma) = 1920 (luma uses full resolution)
         // linesize[1] (U/chroma) = 960 (the chroma samples in YUV420 are grouped in two pixels horizontally, so they'll take up half of 1920)
         // linesize[2] (V/chroma) = 960 (same as the U plane)
-        targetFrame->linesize,
-        buffer,
+        videoSample.lineSize,
+        videoSample.image,
         targetFormat,
         mVideoCodecContext->width,
         mVideoCodecContext->height,
@@ -245,13 +229,15 @@ void DecoderImpl::ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat
     // images in whatever format they prefer.
     sws_scale(
         mSwsContext,
-        (uint8_t  const * const *)srcFrame->data,
-        srcFrame->linesize,
+        (uint8_t  const * const *)frame->data,
+        frame->linesize,
         0,
         mVideoCodecContext->height,
-        targetFrame->data,
-        targetFrame->linesize
+        videoSample.data,
+        videoSample.lineSize
     );
+
+    return videoSample;
 }
 
 void DecoderImpl::Stop() {

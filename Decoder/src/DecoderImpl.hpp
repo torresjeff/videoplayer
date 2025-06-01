@@ -62,7 +62,7 @@ private:
     SwsContext* mSwsContext{};
 
 private:
-    void ConvertImageToTargetFormat(AVFrame* targetFrame, AVPixelFormat targetFormat, const uint8_t* buffer, const AVFrame* srcFrame) const;
+    VideoSample CreateVideoSample(const AVFrame* frame) const;
 };
 
 #endif //VIDEODECODING_DECODERIMPL_HPP
