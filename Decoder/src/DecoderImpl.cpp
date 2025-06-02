@@ -127,29 +127,7 @@ void DecoderImpl::Start() {
         // The codec state can be changed externally if a client invokes Stop().
         while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
             if (packet->stream_index == mVideoStreamIndex) {
-                ret = avcodec_send_packet(mVideoCodecContext, packet);
-                if (ret < 0) {
-                    std::cout << "Error sending packet for decoding!" << std::endl;
-                    break;
-                }
-
-                while (ret >= 0 && mCodecState.load() == RUNNING) {
-                    ret = avcodec_receive_frame(mVideoCodecContext, frame);
-
-                    if (ret == AVERROR(EAGAIN)) {
-                        // Not enough data to decode, try again later
-                        break;
-                    }
-                    if (ret < 0) {
-                        std::cout << "Error while decoding! " << av_err2str(ret) << std::endl;
-                        break;
-                    }
-
-                    if (mPlaybackCallbacks != nullptr) {
-                        mPlaybackCallbacks->OnVideoSample(std::move(CreateVideoSample(frame)));
-                    }
-
-                }
+                ProcessVideo(packet, frame);
             }
         }
 
@@ -238,6 +216,31 @@ VideoSample DecoderImpl::CreateVideoSample(const AVFrame* frame) const {
     );
 
     return videoSample;
+}
+
+void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) {
+    int ret = avcodec_send_packet(mVideoCodecContext, packet);
+    if (ret < 0) {
+        std::cout << "Error sending packet for decoding!" << std::endl;
+        return;
+    }
+
+    while (ret >= 0 && mCodecState.load() == RUNNING) {
+        ret = avcodec_receive_frame(mVideoCodecContext, frame);
+
+        if (ret == AVERROR(EAGAIN)) {
+            // Not enough data to decode, try again later
+            break;
+        }
+        if (ret < 0) {
+            std::cout << "Error while decoding! " << av_err2str(ret) << std::endl;
+            break;
+        }
+
+        if (mPlaybackCallbacks != nullptr) {
+            mPlaybackCallbacks->OnVideoSample(std::move(CreateVideoSample(frame)));
+        }
+    }
 }
 
 void DecoderImpl::Stop() {

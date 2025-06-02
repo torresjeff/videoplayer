@@ -63,6 +63,7 @@ private:
 
 private:
     VideoSample CreateVideoSample(const AVFrame* frame) const;
+    void ProcessVideo(AVPacket* packet, AVFrame* frame);
 };
 
 #endif //VIDEODECODING_DECODERIMPL_HPP
