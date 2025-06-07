@@ -11,10 +11,10 @@ AudioSample::AudioSample(const AudioSample& other) : sampleRate{other.sampleRate
                                                      samples{other.samples},
                                                      audioFormat{other.audioFormat},
                                                      pts{other.pts},
-                                                     lineSize{other.lineSize} {
+                                                     size{other.size} {
     av_samples_alloc_array_and_samples(
         &data,
-        &lineSize,
+        &size,
         channels,
         samples,
         ToAVSampleFormat(audioFormat),
@@ -38,14 +38,14 @@ AudioSample::AudioSample(AudioSample&& other) noexcept : sampleRate{other.sample
                                                          audioFormat{other.audioFormat},
                                                          pts{other.pts},
                                                          data{other.data},
-                                                         lineSize{other.lineSize} {
+                                                         size{other.size} {
     other.sampleRate = 0;
     other.channels = 0;
     other.samples = 0;
     other.audioFormat = AUDIO_FMT_NONE;
     other.pts = 0;
     other.data = nullptr;
-    other.lineSize = 0;
+    other.size = 0;
 }
 
 AudioSample& AudioSample::operator=(const AudioSample& other) {
@@ -53,6 +53,7 @@ AudioSample& AudioSample::operator=(const AudioSample& other) {
         // Free any current stored data
         if (data != nullptr) {
             av_freep(&data[0]);
+            av_freep(&data);
         }
 
         sampleRate = other.sampleRate;
@@ -60,12 +61,12 @@ AudioSample& AudioSample::operator=(const AudioSample& other) {
         samples = other.samples;
         audioFormat = other.audioFormat;
         pts = other.pts;
-        lineSize = other.lineSize;
+        size = other.size;
 
 
         av_samples_alloc_array_and_samples(
             &data,
-            &lineSize,
+            &size,
             channels,
             samples,
             ToAVSampleFormat(audioFormat),
@@ -91,6 +92,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         // Free any current stored data
         if (data != nullptr) {
             av_freep(&data[0]);
+            av_freep(&data);
         }
 
         sampleRate = other.sampleRate;
@@ -99,7 +101,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         audioFormat = other.audioFormat;
         pts = other.pts;
         data = other.data;
-        lineSize = other.lineSize;
+        size = other.size;
 
         other.sampleRate = 0;
         other.channels = 0;
@@ -107,7 +109,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         other.audioFormat = AUDIO_FMT_NONE;
         other.pts = 0;
         other.data = nullptr;
-        other.lineSize = 0;
+        other.size = 0;
     }
 
     return *this;
@@ -116,5 +118,6 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
 AudioSample::~AudioSample() {
     if (data != nullptr) {
         av_freep(&data[0]);
+        av_freep(&data);
     }
 }

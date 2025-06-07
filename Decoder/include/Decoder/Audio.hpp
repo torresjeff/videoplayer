@@ -38,7 +38,7 @@ struct AudioSample final {
 
     // samples per second. E.g. 44100 Hz
     int sampleRate{};
-    uint8_t channels{};
+    int channels{};
     // How many audio samples are in this audio frame per channel (total samples divided by channel count)
     uint16_t samples{};
     AudioFormat audioFormat{};
@@ -55,9 +55,14 @@ struct AudioSample final {
     uint8_t** data{};
 
     /**
+     * Size in bytes of each audio channel's data. size (bytes) = samples * bytesPerSample * channels, where:
+     * channels = 1 for planar formats, or equal to the total number of channels for interleaved formats,
+     * bytesPerSample = depends on the AudioFormat of the audio, see @ref AudioFormat.
+     *
+     * For interleaved audio formats, this is the total size of the buffer.
      * For planar audio, each channel must be the same size.
      */
-    int lineSize{};
+    int size{};
 };
 
 #endif // VIDEODECODING_AUDIO_H

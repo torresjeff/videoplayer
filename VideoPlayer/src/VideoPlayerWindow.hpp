@@ -51,8 +51,15 @@ public:
         mVideoRenderer->QueueVideoSample(std::move(videoSample));
     }
 
-    void OnAudioSample(AudioSample&& videoSample) override {
-
+    void OnAudioSample(AudioSample&& audioSample) override {
+        std::cout << "Received audio: "
+                  << "\n\tSample rate: " << audioSample.sampleRate
+                  << "\n\tChannels: " << audioSample.channels
+                  << "\n\tSamples: " << audioSample.samples
+                  << "\n\tAudio format: " << audioSample.audioFormat
+                  << "\n\tPTS: " << audioSample.pts
+                  << "\n\tlineSize: " << audioSample.size
+                  << std::endl;
     }
 
     void OnEOF() override {

@@ -75,6 +75,11 @@ DecoderImpl::~DecoderImpl()  {
     avcodec_free_context(&mAudioCodecContext);
     avcodec_free_context(&mVideoCodecContext);
     avformat_close_input(&mFormatContext);
+
+    if (mSwsContext) {
+        sws_freeContext(mSwsContext);
+        mSwsContext = nullptr;
+    }
 }
 
 void DecoderImpl::Configure(Format& format) {
@@ -272,6 +277,8 @@ void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) const {
         if (mPlaybackCallbacks != nullptr) {
             mPlaybackCallbacks->OnVideoSample(std::move(CreateVideoSample(frame)));
         }
+
+        av_frame_unref(frame);
     }
 }
 
@@ -284,12 +291,22 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     audioSample.pts = frame->pts;
     av_samples_alloc_array_and_samples(
         &audioSample.data,
-        &audioSample.lineSize,
+        &audioSample.size,
         audioSample.channels,
         audioSample.samples,
         (AVSampleFormat) frame->format,
         0
         );
+
+    av_samples_copy(
+        audioSample.data,
+        frame->data,
+        0,
+        0,
+        audioSample.samples,
+        audioSample.channels,
+        (AVSampleFormat) frame->format
+    );
     return audioSample;
 }
 
@@ -313,9 +330,10 @@ void DecoderImpl::ProcessAudio(AVPacket* packet, AVFrame* frame) const {
         }
 
         if (mPlaybackCallbacks != nullptr) {
-            std::cout << "Calling OnAudioSample!" << std::endl;
             mPlaybackCallbacks->OnAudioSample(std::move(CreateAudioSample(frame)));
         }
+
+        av_frame_unref(frame);
     }
 }
 
