@@ -4,6 +4,7 @@ add_library(${DECODER_LIB_NAME} STATIC
     src/DecoderImpl.cpp
     src/Utils.cpp
     src/Video.cpp
+    src/Audio.cpp
 )
 
 target_link_libraries(${DECODER_LIB_NAME} PRIVATE ${FFMPEG_LIBRARIES})

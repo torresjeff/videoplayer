@@ -55,15 +55,24 @@ private:
     std::atomic<CodecState> mCodecState = UNKNOWN;
 
     AVFormatContext* mFormatContext{};
+
+    // Video
     AVCodecContext* mVideoCodecContext{};
     const AVCodec* mVideoCodec{};
-    int mVideoStreamIndex{-1};
-    int mAudioStreamIndex{-1};
     SwsContext* mSwsContext{};
+    int mVideoStreamIndex{-1};
+
+    // Audio
+    AVCodecContext* mAudioCodecContext{};
+    const AVCodec* mAudioCodec{};
+    int mAudioStreamIndex{-1};
 
 private:
     VideoSample CreateVideoSample(const AVFrame* frame) const;
-    void ProcessVideo(AVPacket* packet, AVFrame* frame);
+    void ProcessVideo(AVPacket* packet, AVFrame* frame) const;
+
+    AudioSample CreateAudioSample(const AVFrame* frame) const;
+    void ProcessAudio(AVPacket* packet, AVFrame* frame) const;
 };
 
 #endif //VIDEODECODING_DECODERIMPL_HPP

@@ -55,6 +55,10 @@ public:
 
     }
 
+    void OnEOF() override {
+        // TODO: flush/stop renderers
+    }
+
 };
 
 #endif //VIDEODECODING_VIDEOPLAYERWINDOW_HPP

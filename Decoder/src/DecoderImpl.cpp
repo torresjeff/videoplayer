@@ -36,19 +36,33 @@ DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> ca
         } else if (mFormatContext->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO
             && mAudioStreamIndex == -1) {
             mAudioStreamIndex = i;
+            std::cout << "Found audio stream index: " << mAudioStreamIndex;
         }
     }
 
     if (mVideoStreamIndex != -1) {
         mVideoCodec = avcodec_find_decoder(mFormatContext->streams[mVideoStreamIndex]->codecpar->codec_id);
         if (mVideoCodec == nullptr) {
-            throw DecoderException("Unsupported codec!");
+            throw DecoderException("Unsupported video codec!");
         }
 
         mVideoCodecContext = avcodec_alloc_context3(mVideoCodec);
         ret = avcodec_parameters_to_context(mVideoCodecContext, mFormatContext->streams[mVideoStreamIndex]->codecpar);
         if (ret != 0) {
-            throw DecoderException("Could not copy codec context!");
+            throw DecoderException("Could not copy video codec context!");
+        }
+    }
+
+    if (mAudioStreamIndex != -1) {
+        mAudioCodec = avcodec_find_decoder(mFormatContext->streams[mAudioStreamIndex]->codecpar->codec_id);
+        if (mAudioCodec == nullptr) {
+            throw DecoderException("Unsupported audio codec!");
+        }
+
+        mAudioCodecContext = avcodec_alloc_context3(mAudioCodec);
+        ret = avcodec_parameters_to_context(mAudioCodecContext, mFormatContext->streams[mAudioStreamIndex]->codecpar);
+        if (ret != 0) {
+            throw DecoderException("Could not copy audio codec context!");
         }
     }
 
@@ -58,6 +72,7 @@ DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> ca
 DecoderImpl::DecoderImpl(std::string uri) : DecoderImpl(std::move(uri), nullptr) {}
 
 DecoderImpl::~DecoderImpl()  {
+    avcodec_free_context(&mAudioCodecContext);
     avcodec_free_context(&mVideoCodecContext);
     avformat_close_input(&mFormatContext);
 }
@@ -102,8 +117,14 @@ void DecoderImpl::Start() {
 
     int ret = avcodec_open2(mVideoCodecContext, mVideoCodec, nullptr);
     if (ret != 0) {
-        throw DecoderException("Could not open codec!");
+        throw DecoderException("Could not open video codec!");
     }
+
+    ret = avcodec_open2(mAudioCodecContext, mAudioCodec, nullptr);
+    if (ret != 0) {
+        throw DecoderException("Could not open audio codec!");
+    }
+
 
     AVPacket* packet = av_packet_alloc();
     if (packet == nullptr) {
@@ -128,7 +149,11 @@ void DecoderImpl::Start() {
         while ((ret=av_read_frame(mFormatContext, packet)) >= 0 && mCodecState.load() == RUNNING) {
             if (packet->stream_index == mVideoStreamIndex) {
                 ProcessVideo(packet, frame);
+            } else if (packet->stream_index == mAudioStreamIndex) {
+                ProcessAudio(packet, frame);
             }
+
+            av_packet_unref(packet);
         }
 
         if (ret == AVERROR_EOF) {
@@ -218,10 +243,10 @@ VideoSample DecoderImpl::CreateVideoSample(const AVFrame* frame) const {
     return videoSample;
 }
 
-void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) {
+void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) const {
     int ret = avcodec_send_packet(mVideoCodecContext, packet);
     if (ret < 0) {
-        std::cout << "Error sending packet for decoding!" << std::endl;
+        std::cout << "Error sending packet for decoding! " << av_err2str(ret) << std::endl;
         return;
     }
 
@@ -239,6 +264,37 @@ void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) {
 
         if (mPlaybackCallbacks != nullptr) {
             mPlaybackCallbacks->OnVideoSample(std::move(CreateVideoSample(frame)));
+        }
+    }
+}
+
+AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
+    AudioSample audioSample{};
+
+    return audioSample;
+}
+
+void DecoderImpl::ProcessAudio(AVPacket* packet, AVFrame* frame) const {
+    int ret = avcodec_send_packet(mAudioCodecContext, packet);
+    if (ret < 0) {
+        std::cout << "Error sending audio packet for decoding! " << av_err2str(ret) << std::endl;
+        return;
+    }
+
+    while (ret >= 0 && mCodecState.load() == RUNNING) {
+        ret = avcodec_receive_frame(mAudioCodecContext, frame);
+
+        if (ret == AVERROR(EAGAIN)) {
+            // Not enough data to decode, try again later
+            break;
+        }
+        if (ret < 0) {
+            std::cout << "Error while decoding! " << av_err2str(ret) << std::endl;
+            break;
+        }
+
+        if (mPlaybackCallbacks != nullptr) {
+            mPlaybackCallbacks->OnAudioSample(std::move(CreateAudioSample(frame)));
         }
     }
 }
