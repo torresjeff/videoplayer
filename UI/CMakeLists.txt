@@ -6,6 +6,7 @@ add_library(${UI_LIB_NAME} STATIC
     src/UIComponentRegistry.cpp
     src/VideoRenderer.cpp
     src/Events.cpp
+    src/AudioRenderer.cpp
 )
 
 target_include_directories(${UI_LIB_NAME} PUBLIC include)

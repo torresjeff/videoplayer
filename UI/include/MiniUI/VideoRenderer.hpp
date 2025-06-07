@@ -18,7 +18,7 @@ class Window;
 class VideoRenderer : public UIComponent {
 public:
     explicit VideoRenderer(Window* window);
-    ~VideoRenderer();
+    ~VideoRenderer() override;
 
     bool Initialize() override;
     void Destroy() override;
@@ -37,7 +37,6 @@ public:
 private:
     Window* mWindow;
     ThreadSafeDeque<VideoSample> mVideoSampleBuffer;
-    ThreadSafeDeque<VideoSample> mRenderingBuffer;
     std::atomic<bool> mIsRunning = false;
 
     SDL_Renderer* mRenderer;

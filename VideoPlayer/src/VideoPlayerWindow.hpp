@@ -5,23 +5,27 @@
 
 #include <MiniUI/MiniUI.hpp>
 #include <MiniUI/Window.hpp>
+#include <MiniUI/AudioRenderer.hpp>
 #include <MiniUI/VideoRenderer.hpp>
 
 #include <filesystem>
 #include <iostream>
 
+
 class VideoPlayerWindow : public miniui::Window, public std::enable_shared_from_this<VideoPlayerWindow>, public IPlaybackCallbacks {
     std::unique_ptr<Decoder> mDecoder;
+    std::shared_ptr<miniui::AudioRenderer> mAudioRenderer;
     std::shared_ptr<miniui::VideoRenderer> mVideoRenderer;
 public:
     bool Initialize() override {
         char** args = miniui::MiniUI::Instance().Argv();
         std::filesystem::path videoFilePath{args[1]};
-        auto title = std::string{"Video Player: "} + videoFilePath.filename().generic_string();
+        const auto title = std::string{"Video Player: "} + videoFilePath.filename().generic_string();
         SetTitle(title);
 
-        // mVideoRenderer = std::make_unique<miniui::VideoRenderer>(this);
-        mVideoRenderer = miniui::MiniUI::Instance().ComponentRegistry().Instantiate<miniui::VideoRenderer>("VideoRenderer", this);
+        auto& componentRegistry = miniui::MiniUI::Instance().ComponentRegistry();
+        mAudioRenderer = componentRegistry.Instantiate<miniui::AudioRenderer>("AudioRenderer");
+        mVideoRenderer = componentRegistry.Instantiate<miniui::VideoRenderer>("VideoRenderer", this);
         mVideoRenderer->Start();
 
         Format format;
