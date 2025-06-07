@@ -14,7 +14,7 @@ struct Format {
     int height{};
 
     /// Audio
-    // The following values are calculated and should not be set by the user:
+    /// Set these to the desired output format for audio (sample rate, channels, audio format)
     int sampleRate{};
     uint8_t channels{};
     AudioFormat audioFormat;

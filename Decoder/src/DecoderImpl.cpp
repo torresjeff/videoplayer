@@ -64,6 +64,13 @@ DecoderImpl::DecoderImpl(std::string uri, std::shared_ptr<IPlaybackCallbacks> ca
         if (ret != 0) {
             throw DecoderException("Could not copy audio codec context!");
         }
+
+        // Create the resampling context to return the decoded audio samples in a different format than the original.
+        // For example, SDL2 doesn't support planar audio formats, so we can convert the audio to an interleaved format instead.
+        mSwrContext = swr_alloc();
+        if (mSwrContext == nullptr) {
+            throw DecoderException("Could not create resampling context!");
+        }
     }
 
     mCodecState.store(INITIALIZED);
@@ -79,6 +86,20 @@ DecoderImpl::~DecoderImpl()  {
     if (mSwsContext) {
         sws_freeContext(mSwsContext);
         mSwsContext = nullptr;
+    }
+
+    if (mSwrContext) {
+        swr_free(&mSwrContext);
+        mSwrContext = nullptr;
+    }
+
+    if (inChannelLayout) {
+        av_channel_layout_uninit(inChannelLayout);
+        delete inChannelLayout;
+    }
+    if (outChannelLayout) {
+        av_channel_layout_uninit(outChannelLayout);
+        delete outChannelLayout;
     }
 }
 
@@ -108,10 +129,23 @@ void DecoderImpl::Configure(Format& format) {
     mFormat.value().fps = format.fps;
 
     if (mAudioStreamIndex != -1) {
+        inChannelLayout = new AVChannelLayout{};
+        av_channel_layout_copy(inChannelLayout, &mAudioCodecContext->ch_layout);
+        outChannelLayout = new AVChannelLayout{};
+        av_channel_layout_default(outChannelLayout, format.channels);
+
         auto audioCodecParameters = mFormatContext->streams[mAudioStreamIndex]->codecpar;
-        mFormat.value().audioFormat = ToAudioFormat(audioCodecParameters->format);
-        mFormat.value().channels = audioCodecParameters->ch_layout.nb_channels;
-        mFormat.value().sampleRate = audioCodecParameters->sample_rate;
+
+        swr_alloc_set_opts2(&mSwrContext,
+            outChannelLayout, ToAVSampleFormat(format.audioFormat), format.sampleRate,
+            inChannelLayout, (AVSampleFormat) audioCodecParameters->format, audioCodecParameters->sample_rate,
+            0, nullptr);
+
+        swr_init(mSwrContext);
+
+        mFormat.value().audioFormat = format.audioFormat;
+        mFormat.value().channels = format.channels;
+        mFormat.value().sampleRate = format.sampleRate;
     }
 
     std::cout << "Codec configured with the following values:\n"
@@ -213,6 +247,8 @@ VideoSample DecoderImpl::CreateVideoSample(const AVFrame* frame) const {
     videoSample.eof = false;
 
     videoSample.image = (uint8_t*) av_malloc(imageSizeInBytes * sizeof(uint8_t));
+
+    // TODO: transfer ownership instead of copying
     av_image_fill_arrays(
         // After av_image_fill_arrays's execution completes, targetFrame->data's pointers will be initialized to point to different parts of the buffer we passed in.
         // How many data pointers will be initialized depends on the pixel format (i.e. how many planes the pixel format requires).
@@ -284,29 +320,40 @@ void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) const {
 
 AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     AudioSample audioSample{};
-    audioSample.sampleRate = frame->sample_rate;
-    audioSample.channels = frame->ch_layout.nb_channels;
-    audioSample.samples = frame->nb_samples;
-    audioSample.audioFormat = ToAudioFormat(frame->format);
+    audioSample.sampleRate = mFormat->sampleRate;
+    audioSample.channels = mFormat->channels;
+    audioSample.audioFormat = mFormat->audioFormat;
     audioSample.pts = frame->pts;
+
+    int maxOutSamples = av_rescale_rnd(
+        swr_get_delay(mSwrContext, frame->sample_rate) + frame->nb_samples,
+        mFormat->sampleRate,
+        frame->sample_rate,
+        AV_ROUND_UP
+    );
+
+    // TODO: transfer ownership instead of copying
     av_samples_alloc_array_and_samples(
         &audioSample.data,
         &audioSample.size,
-        audioSample.channels,
-        audioSample.samples,
-        (AVSampleFormat) frame->format,
+        mFormat->channels,
+        maxOutSamples,
+        ToAVSampleFormat(mFormat->audioFormat),
         0
-        );
-
-    av_samples_copy(
-        audioSample.data,
-        frame->data,
-        0,
-        0,
-        audioSample.samples,
-        audioSample.channels,
-        (AVSampleFormat) frame->format
     );
+
+    int outSamples = swr_convert(mSwrContext,
+        audioSample.data,
+        maxOutSamples,
+        frame->data,
+        audioSample.samples
+    );
+
+    // There was an error resampling
+    if (outSamples < 0) {
+        std::cerr << "Error resampling audio!" << std::endl;
+    }
+    audioSample.samples = outSamples;
     return audioSample;
 }
 

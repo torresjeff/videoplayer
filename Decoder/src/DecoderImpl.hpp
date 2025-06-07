@@ -13,6 +13,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libswscale/swscale.h>
+#include <libswresample/swresample.h>
 }
 
 
@@ -65,7 +66,10 @@ private:
     // Audio
     AVCodecContext* mAudioCodecContext{};
     const AVCodec* mAudioCodec{};
+    SwrContext* mSwrContext{};
     int mAudioStreamIndex{-1};
+    AVChannelLayout* inChannelLayout{};
+    AVChannelLayout* outChannelLayout{};
 
 private:
     VideoSample CreateVideoSample(const AVFrame* frame) const;

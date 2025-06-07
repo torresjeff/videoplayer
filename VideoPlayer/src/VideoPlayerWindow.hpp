@@ -30,6 +30,9 @@ public:
 
         Format format;
         format.pixelFormat = PIXEL_FORMAT_YUV420P;
+        format.sampleRate = 44100;
+        format.channels = 2;
+        format.audioFormat = AUDIO_FMT_FLT;
         mDecoder = CreateDecoder(args[1]);
         // ⚠️ shared_from_this() only works if the object is already managed by a shared_ptr.
         mDecoder->SetPlaybackCallbackListener(shared_from_this());
@@ -62,8 +65,10 @@ public:
                   << "\n\tSamples: " << audioSample.samples
                   << "\n\tAudio format: " << audioSample.audioFormat
                   << "\n\tPTS: " << audioSample.pts
-                  << "\n\tlineSize: " << audioSample.size
+                  << "\n\tSize (bytes): " << audioSample.size
                   << std::endl;
+
+        mAudioRenderer->QueueAudioSample(std::move(audioSample));
     }
 
     void OnEOF() override {
