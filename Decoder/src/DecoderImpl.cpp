@@ -102,6 +102,13 @@ void DecoderImpl::Configure(Format& format) {
     mFormat.value().height = format.height;
     mFormat.value().fps = format.fps;
 
+    if (mAudioStreamIndex != -1) {
+        auto audioCodecParameters = mFormatContext->streams[mAudioStreamIndex]->codecpar;
+        mFormat.value().audioFormat = ToAudioFormat(audioCodecParameters->format);
+        mFormat.value().channels = audioCodecParameters->ch_layout.nb_channels;
+        mFormat.value().sampleRate = audioCodecParameters->sample_rate;
+    }
+
     std::cout << "Codec configured with the following values:\n"
                  "    pixelFormat: " << mFormat.value().pixelFormat << ",\n"
                  "    width: " << mFormat.value().width << ",\n"
@@ -232,7 +239,7 @@ VideoSample DecoderImpl::CreateVideoSample(const AVFrame* frame) const {
     // images in whatever format they prefer.
     sws_scale(
         mSwsContext,
-        (uint8_t  const * const *)frame->data,
+        frame->data,
         frame->linesize,
         0,
         mVideoCodecContext->height,
@@ -270,7 +277,19 @@ void DecoderImpl::ProcessVideo(AVPacket* packet, AVFrame* frame) const {
 
 AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     AudioSample audioSample{};
-
+    audioSample.sampleRate = frame->sample_rate;
+    audioSample.channels = frame->ch_layout.nb_channels;
+    audioSample.samples = frame->nb_samples;
+    audioSample.audioFormat = ToAudioFormat(frame->format);
+    audioSample.pts = frame->pts;
+    av_samples_alloc_array_and_samples(
+        &audioSample.data,
+        &audioSample.lineSize,
+        audioSample.channels,
+        audioSample.samples,
+        (AVSampleFormat) frame->format,
+        0
+        );
     return audioSample;
 }
 
@@ -294,6 +313,7 @@ void DecoderImpl::ProcessAudio(AVPacket* packet, AVFrame* frame) const {
         }
 
         if (mPlaybackCallbacks != nullptr) {
+            std::cout << "Calling OnAudioSample!" << std::endl;
             mPlaybackCallbacks->OnAudioSample(std::move(CreateAudioSample(frame)));
         }
     }

@@ -2,7 +2,7 @@
 #define VIDEODECODING_DECODER_H
 
 #include "IPlaybackCallbacks.hpp"
-#include "Video.hpp"
+#include "Format.hpp"
 
 #include <exception>
 #include <memory>

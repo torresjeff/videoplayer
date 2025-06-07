@@ -23,26 +23,17 @@ enum PixelFormat {
     PIXEL_FORMAT_YUV420P
 };
 
-struct Format {
-    // The pixel mFormat in which we want to receive the video samples
-    PixelFormat pixelFormat = PIXEL_FORMAT_NONE;
-    // The frames per second. This should not be set by the client.
-    double fps = 0.0;
-    int width = 0;
-    int height = 0;
-};
-
 struct VideoSample final {
     VideoSample() = default;
 
     /**
-     * Avoid copying video samples as this is an expensive operation.
+     * Avoid copying video samples as this is an expensive operation. Always choose to move where possible.
      * @param other video sample to copy.
      */
     VideoSample(const VideoSample& other);
-    VideoSample& operator=(const VideoSample& other);
-
     VideoSample(VideoSample&& videoSample) noexcept;
+
+    VideoSample& operator=(const VideoSample& other);
     VideoSample& operator=(VideoSample&& other) noexcept;
 
     ~VideoSample();

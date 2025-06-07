@@ -22,15 +22,42 @@ enum AudioFormat {
 };
 
 struct AudioSample final {
+    AudioSample() = default;
+
+    /**
+     * Avoid copying audio samples as this is an expensive operation. Always choose to move where possible.
+     * @param other audio sample to copy.
+     */
+    AudioSample(const AudioSample& other);
+    AudioSample(AudioSample&& other) noexcept;
+
+    AudioSample& operator=(const AudioSample& other);
+    AudioSample& operator=(AudioSample&& other) noexcept;
+
     ~AudioSample();
 
     // samples per second. E.g. 44100 Hz
-    int frequency{};
+    int sampleRate{};
     uint8_t channels{};
-    // Audio buffer size in sample FRAMES (total samples divided by channel count)
+    // How many audio samples are in this audio frame per channel (total samples divided by channel count)
     uint16_t samples{};
     AudioFormat audioFormat{};
-    uint8_t* data{};
+    int64_t pts{};
+
+    /**
+     * Audio samples can be in an interleaved format (i.e. multiplexed) or in a planar format (using a separate
+     * buffers for each channel, e.g. one for the left side and another one for the right side of stereo).
+     *
+     * data[0] contains the entire audio sample for interleaved formats.
+     * For planar formats, data[0], data[1], etc. contain separate channel data. Use `channels` to determine how many
+     * planes `data` has.
+     */
+    uint8_t** data{};
+
+    /**
+     * For planar audio, each channel must be the same size.
+     */
+    int lineSize{};
 };
 
 #endif // VIDEODECODING_AUDIO_H
