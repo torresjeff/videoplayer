@@ -31,6 +31,7 @@ public:
     bool Initialize() override;
     void Destroy() override;
 
+
     void Configure(AudioConfig& audioConfig);
     void Start();
     void Stop();
@@ -40,11 +41,29 @@ public:
     // bool HandleEvent(const SDL_Event& event) override;
 
 private:
-    ThreadSafeDeque<AudioSample> mAudioSampleBuffer;
+    ThreadSafeDeque<AudioSample> mAudioSampleBuffer{100};
     SDL_AudioSpec mDesired;
     SDL_AudioSpec mObtained;
+    SDL_AudioDeviceID mDeviceId;
+    std::optional<AudioSample> mCurrentAudioSample;
+    int mCurrentAudioSamplePos;
     std::atomic<bool> mIsRunning = false;
+
+private:
+    static void AudioCallback(void* userData, Uint8* stream, int len);
 };
+
+class AudioRendererException : public std::exception {
+public:
+    explicit AudioRendererException(std::string msg) : message(std::move(msg)) {}
+
+    const char* what() const noexcept override {
+        return message.c_str();
+    }
+private:
+    std::string message;
+};
+
 
 }
 

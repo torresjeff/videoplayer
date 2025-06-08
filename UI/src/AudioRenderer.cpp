@@ -1,6 +1,8 @@
 #include "MiniUI/AudioRenderer.hpp"
 
+#include <algorithm>
 #include <iostream>
+#include <thread>
 
 namespace miniui {
 
@@ -8,7 +10,9 @@ AudioRenderer::AudioRenderer() {
 }
 
 AudioRenderer::~AudioRenderer() {
-
+    if (mDeviceId != 0) {
+        SDL_CloseAudioDevice(mDeviceId);
+    }
 }
 
 bool AudioRenderer::Initialize() {
@@ -46,10 +50,12 @@ AudioFormat ToDecoderAudioFormat(Uint16 audioFormat) {
 void AudioRenderer::Configure(AudioConfig& audioConfig) {
     mDesired.freq = audioConfig.sampleRate;
     mDesired.channels = audioConfig.channels;
-    mDesired.samples = audioConfig.samples;
+    mDesired.samples = audioConfig.samples; // TODO: is this per sample or global?
     mDesired.format = ToSDLAudioFormat(audioConfig.audioFormat);
+    mDesired.callback = AudioRenderer::AudioCallback;
+    mDesired.userdata = this;
 
-    SDL_OpenAudioDevice(
+    mDeviceId = SDL_OpenAudioDevice(
         nullptr,
         0,
         &mDesired,
@@ -57,20 +63,82 @@ void AudioRenderer::Configure(AudioConfig& audioConfig) {
         0
     );
 
+    if (mDeviceId == 0) {
+        throw  AudioRendererException(std::string{"Couldn't open audio device! "} + SDL_GetError());
+    }
+
     audioConfig.sampleRate = mObtained.freq;
     audioConfig.channels = mObtained.channels;
     audioConfig.samples = mObtained.samples;
     audioConfig.audioFormat = ToDecoderAudioFormat(mObtained.format);
 }
 
+void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
+    auto* self = static_cast<AudioRenderer*>(userData);
+
+    // While there's still space left in the buffer (i.e. we haven't filled `len` bytes in `stream`), then keep popping samples
+    // off the buffer and feeding them to the SDL audio buffer
+    int bytesFilled = 0;
+    while (bytesFilled < len) {
+        if (!self->mCurrentAudioSample.has_value()) {
+            // std::cout << "No current audio sample, attempting to get audio sample from buffer" << std::endl;
+            self->mCurrentAudioSample = self->mAudioSampleBuffer.try_pop_front();
+            if (self->mCurrentAudioSample.has_value()) {
+                self->mCurrentAudioSamplePos = 0;
+            }
+        }
+
+        if (self->mCurrentAudioSample.has_value()) {
+            if (self->mCurrentAudioSample.value().eof) {
+                std::cout << "Received EOF audio sample. Stopping AudioRenderer!" << std::endl;
+
+                // Fill with silence
+                SDL_memset(stream + bytesFilled, 0, len - bytesFilled);
+                self->Stop();
+                break;
+            }
+
+            // Calculate how many bytes to copy: either remaining space in output buffer or remaining bytes in current sample,
+            // whichever is smallest.
+            int bytesToFill = std::min(len - bytesFilled, self->mCurrentAudioSample.value().size - self->mCurrentAudioSamplePos);
+
+            // Noticed that I'm receiving some audios amples from FFmpeg with size 0. It's usually the last sample in the audio stream.
+            if (bytesToFill != 0) {
+                // std::cout << "Filling SDL audio buffer. Requested size: " << len << ", bytes filled so far: " << bytesFilled
+                //         << ", will fill " << bytesToFill << " next, after this operation we will have filled: " << bytesFilled + bytesToFill << std::endl;
+                std::memcpy(stream + bytesFilled, self->mCurrentAudioSample.value().data[0] + self->mCurrentAudioSamplePos, bytesToFill);
+                self->mCurrentAudioSamplePos += bytesToFill;
+                bytesFilled += bytesToFill;
+            }
+
+            if (self->mCurrentAudioSamplePos >= self->mCurrentAudioSample.value().size) {
+                self->mCurrentAudioSample = std::nullopt;
+                self->mCurrentAudioSamplePos = 0;
+            }
+
+        } else {
+            // Fill with silence if there's nothing in the buffer.
+            // TODO: the value of silence depends on the audio format. Generalize this!
+            //  If it's signed, then the value of silence is 0.
+            //  Do not fill the whole buffer, but just part of it so that we can push some data when we have it available.
+            SDL_memset(stream + bytesFilled, 0, len - bytesFilled);
+            bytesFilled += len - bytesFilled;
+        }
+    }
+}
 
 void AudioRenderer::Start() {
+    mIsRunning.store(true);
+    SDL_PauseAudioDevice(mDeviceId, 0);
 }
 
 void AudioRenderer::Stop() {
+    mIsRunning.store(false);
+    SDL_PauseAudioDevice(mDeviceId, 1);
 }
 
 void AudioRenderer::QueueAudioSample(AudioSample&& audioSample) {
+    mAudioSampleBuffer.push_back(std::move(audioSample));
 }
 
 

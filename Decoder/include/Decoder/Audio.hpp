@@ -63,6 +63,7 @@ struct AudioSample final {
      * For planar audio, each channel must be the same size.
      */
     int size{};
+    bool eof{};
 };
 
 #endif // VIDEODECODING_AUDIO_H

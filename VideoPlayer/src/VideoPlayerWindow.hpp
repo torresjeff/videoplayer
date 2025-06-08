@@ -16,6 +16,9 @@ class VideoPlayerWindow : public miniui::Window, public std::enable_shared_from_
     std::unique_ptr<Decoder> mDecoder;
     std::shared_ptr<miniui::AudioRenderer> mAudioRenderer;
     std::shared_ptr<miniui::VideoRenderer> mVideoRenderer;
+
+    Format mFormat{};
+    miniui::AudioConfig audioConfig{};
 public:
     bool Initialize() override {
         char** args = miniui::MiniUI::Instance().Argv();
@@ -28,15 +31,21 @@ public:
         mVideoRenderer = componentRegistry.Instantiate<miniui::VideoRenderer>("VideoRenderer", this);
         mVideoRenderer->Start();
 
-        Format format;
-        format.pixelFormat = PIXEL_FORMAT_YUV420P;
-        format.sampleRate = 44100;
-        format.channels = 2;
-        format.audioFormat = AUDIO_FMT_FLT;
+        mFormat.pixelFormat = PIXEL_FORMAT_YUV420P;
+        mFormat.sampleRate = 44100;
+        mFormat.channels = 2;
+        mFormat.audioFormat = AUDIO_FMT_FLT;
         mDecoder = CreateDecoder(args[1]);
         // ⚠️ shared_from_this() only works if the object is already managed by a shared_ptr.
         mDecoder->SetPlaybackCallbackListener(shared_from_this());
-        mDecoder->Configure(format);
+        mDecoder->Configure(mFormat);
+
+        audioConfig.sampleRate = mFormat.sampleRate;
+        audioConfig.channels = mFormat.channels;
+        audioConfig.audioFormat = mFormat.audioFormat;
+        audioConfig.samples = 8192; // TODO: do not hard code this!
+        mAudioRenderer->Configure(audioConfig);
+        mAudioRenderer->Start();
         mDecoder->Start();
 
 
@@ -59,20 +68,16 @@ public:
     }
 
     void OnAudioSample(AudioSample&& audioSample) override {
-        std::cout << "Received audio: "
-                  << "\n\tSample rate: " << audioSample.sampleRate
-                  << "\n\tChannels: " << audioSample.channels
-                  << "\n\tSamples: " << audioSample.samples
-                  << "\n\tAudio format: " << audioSample.audioFormat
-                  << "\n\tPTS: " << audioSample.pts
-                  << "\n\tSize (bytes): " << audioSample.size
-                  << std::endl;
+        // std::cout << "Received audio: "
+        //           << "\n\tSample rate: " << audioSample.sampleRate
+        //           << "\n\tChannels: " << audioSample.channels
+        //           << "\n\tSamples: " << audioSample.samples
+        //           << "\n\tAudio format: " << audioSample.audioFormat
+        //           << "\n\tPTS: " << audioSample.pts
+        //           << "\n\tSize (bytes): " << audioSample.size
+        //           << std::endl;
 
         mAudioRenderer->QueueAudioSample(std::move(audioSample));
-    }
-
-    void OnEOF() override {
-        // TODO: flush/stop renderers
     }
 
 };

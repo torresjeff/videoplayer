@@ -10,7 +10,6 @@ public:
 
     virtual void OnVideoSample(VideoSample&& videoSample) = 0;
     virtual void OnAudioSample(AudioSample&& videoSample) = 0;
-    virtual void OnEOF() = 0;
 };
 
 #endif // VIDEODECODING_IPLAYBACKCALLBACKS_H

@@ -11,7 +11,8 @@ AudioSample::AudioSample(const AudioSample& other) : sampleRate{other.sampleRate
                                                      samples{other.samples},
                                                      audioFormat{other.audioFormat},
                                                      pts{other.pts},
-                                                     size{other.size} {
+                                                     size{other.size},
+                                                     eof{other.eof} {
     av_samples_alloc_array_and_samples(
         &data,
         &size,
@@ -38,7 +39,8 @@ AudioSample::AudioSample(AudioSample&& other) noexcept : sampleRate{other.sample
                                                          audioFormat{other.audioFormat},
                                                          pts{other.pts},
                                                          data{other.data},
-                                                         size{other.size} {
+                                                         size{other.size},
+                                                         eof{other.eof} {
     other.sampleRate = 0;
     other.channels = 0;
     other.samples = 0;
@@ -62,6 +64,7 @@ AudioSample& AudioSample::operator=(const AudioSample& other) {
         audioFormat = other.audioFormat;
         pts = other.pts;
         size = other.size;
+        eof = other.eof;
 
 
         av_samples_alloc_array_and_samples(
@@ -102,6 +105,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         pts = other.pts;
         data = other.data;
         size = other.size;
+        eof = other.eof;
 
         other.sampleRate = 0;
         other.channels = 0;

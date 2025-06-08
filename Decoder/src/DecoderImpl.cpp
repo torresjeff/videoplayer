@@ -207,6 +207,10 @@ void DecoderImpl::Start() {
                 VideoSample eof{};
                 eof.eof = true;
                 mPlaybackCallbacks->OnVideoSample(std::move(eof));
+
+                AudioSample eofAudio{};
+                eofAudio.eof = true;
+                mPlaybackCallbacks->OnAudioSample(std::move(eofAudio));
             }
 
             std::cout << "Finished decoding" << std::endl;
@@ -324,6 +328,7 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     audioSample.channels = mFormat->channels;
     audioSample.audioFormat = mFormat->audioFormat;
     audioSample.pts = frame->pts;
+    audioSample.eof = false;
 
     int maxOutSamples = av_rescale_rnd(
         swr_get_delay(mSwrContext, frame->sample_rate) + frame->nb_samples,
@@ -333,7 +338,7 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     );
 
     // TODO: transfer ownership instead of copying
-    av_samples_alloc_array_and_samples(
+    int ret = av_samples_alloc_array_and_samples(
         &audioSample.data,
         &audioSample.size,
         mFormat->channels,
@@ -341,12 +346,16 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
         ToAVSampleFormat(mFormat->audioFormat),
         0
     );
+    if (ret < 0) {
+        std::cerr << "Error allocating samples array! " << av_err2str(ret) << std::endl;
+        return audioSample;
+    }
 
     int outSamples = swr_convert(mSwrContext,
         audioSample.data,
         maxOutSamples,
         frame->data,
-        audioSample.samples
+        frame->nb_samples
     );
 
     // There was an error resampling
