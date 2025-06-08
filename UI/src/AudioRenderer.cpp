@@ -50,7 +50,12 @@ AudioFormat ToDecoderAudioFormat(Uint16 audioFormat) {
 void AudioRenderer::Configure(AudioConfig& audioConfig) {
     mDesired.freq = audioConfig.sampleRate;
     mDesired.channels = audioConfig.channels;
-    mDesired.samples = audioConfig.samples; // TODO: is this per sample or global?
+    // SDL_AudioSpec.samples indicates the audio buffer size in audio FRAMES (not individual samples).
+    // It defines how many sample frames the audio buffer should hold.
+    // A sample frame contains one sample for each channel (so for stereo, one frame = 2 samples).
+    // It determines the size of the audio callback buffer that SDL will pass to your audio callback function.
+    // This means that the total buffer size (in bytes) of SDL's audio buffer will be: samples (frames) * channels * audioFormat-defined size (e.g. 4 for float, 2 for S16)
+    mDesired.samples = audioConfig.samples;
     mDesired.format = ToSDLAudioFormat(audioConfig.audioFormat);
     mDesired.callback = AudioRenderer::AudioCallback;
     mDesired.userdata = this;
@@ -117,6 +122,9 @@ void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
             }
 
         } else {
+            // std::cout << "Nothing in the buffer, filling buffer with silence. Buffer size: " << len
+            // << ", starting from: " << bytesFilled << ", until: " << len - bytesFilled << std::endl;
+
             // Fill with silence if there's nothing in the buffer.
             // TODO: the value of silence depends on the audio format. Generalize this!
             //  If it's signed, then the value of silence is 0.

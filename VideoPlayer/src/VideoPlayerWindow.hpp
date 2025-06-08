@@ -43,7 +43,7 @@ public:
         audioConfig.sampleRate = mFormat.sampleRate;
         audioConfig.channels = mFormat.channels;
         audioConfig.audioFormat = mFormat.audioFormat;
-        audioConfig.samples = 8192; // TODO: do not hard code this!
+        audioConfig.samples = 1024;
         mAudioRenderer->Configure(audioConfig);
         mAudioRenderer->Start();
         mDecoder->Start();

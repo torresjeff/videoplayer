@@ -34,6 +34,7 @@ void miniui::VideoRenderer::Start() {
     std::thread t{
         [this] {
             // Allow buffering of video samples
+            // TODO: this might cause A/V to become out of sync
             SDL_Delay(500);
 
             auto referencePoint = std::chrono::steady_clock::now();
@@ -77,11 +78,9 @@ void miniui::VideoRenderer::Start() {
                 if (framePtsInMillis > elapsedInMillis) {
                     // std::cout << "PTS: " << framePtsInMillis << "ms, elapsed: " << elapsedInMillis << "ms, should sleep: " <<
                     //     framePtsInMillis - elapsedInMillis << "ms" << std::endl;
+
                     // If pts is in the future, we have to wait until it's time to present the frame
-                    // TODO: we should keep in mind that rendering itself will take time, so we should sleep less than the required time
-                    //  to have a buffer for rendering.
-                    // ivanyeo: Usually, this doesn't cause a problem becuase the rendering pipeline should be O(1) and so the offsets
-                    // to go through the display pipeline should be the same. Wondering if you're thinking of something else here; Let's discuss!
+                    // TODO: replace SDL_Delay with SDL_AddTimer so we can simply fire and forget without blocking this thread by sleeping?
                     SDL_Delay(framePtsInMillis - elapsedInMillis);
                 }
 
