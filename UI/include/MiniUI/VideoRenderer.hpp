@@ -8,8 +8,9 @@
 #include "ThreadSafeDeque.hpp"
 #include "UIComponent.hpp"
 
-#include <SDL_rect.h>
 #include <SDL_render.h>
+
+#include "Clock.hpp"
 
 namespace miniui {
 
@@ -18,6 +19,7 @@ class Window;
 class VideoRenderer : public UIComponent {
 public:
     explicit VideoRenderer(Window* window);
+    VideoRenderer(Window* window, MediaSynchronizer* mediaSynchronizer);
     ~VideoRenderer() override;
 
     bool Initialize() override;
@@ -36,8 +38,9 @@ public:
 
 private:
     Window* mWindow;
-    ThreadSafeDeque<VideoSample> mVideoSampleBuffer;
+    ThreadSafeDeque<VideoSample> mVideoSampleBuffer{128};
     std::atomic<bool> mIsRunning = false;
+    MediaSynchronizer* mMediaSynchronizer{};
 
     SDL_Renderer* mRenderer;
     SDL_Texture* mTexture;

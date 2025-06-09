@@ -19,6 +19,7 @@ class VideoPlayerWindow : public miniui::Window, public std::enable_shared_from_
 
     Format mFormat{};
     miniui::AudioConfig audioConfig{};
+    miniui::MediaSynchronizer* mediaSynchronizer;
 public:
     bool Initialize() override {
         char** args = miniui::MiniUI::Instance().Argv();
@@ -27,8 +28,9 @@ public:
         SetTitle(title);
 
         auto& componentRegistry = miniui::MiniUI::Instance().ComponentRegistry();
-        mAudioRenderer = componentRegistry.Instantiate<miniui::AudioRenderer>("AudioRenderer");
-        mVideoRenderer = componentRegistry.Instantiate<miniui::VideoRenderer>("VideoRenderer", this);
+        mediaSynchronizer = new miniui::MediaSynchronizer;
+        mAudioRenderer = componentRegistry.Instantiate<miniui::AudioRenderer>("AudioRenderer", mediaSynchronizer);
+        mVideoRenderer = componentRegistry.Instantiate<miniui::VideoRenderer>("VideoRenderer", this, mediaSynchronizer);
         mVideoRenderer->Start();
 
         mFormat.pixelFormat = PIXEL_FORMAT_YUV420P;
@@ -53,7 +55,7 @@ public:
     }
 
     void Destroy() override {
-
+        delete mediaSynchronizer;
     }
 
     void OnVideoSample(VideoSample&& videoSample) override {

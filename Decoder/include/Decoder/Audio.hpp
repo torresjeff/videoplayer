@@ -21,6 +21,9 @@ enum AudioFormat {
     AUDIO_FMT_S64P ///< signed 64 bits, planar
 };
 
+/**
+ * AudioSample is actually an audio frame containing one sample per channel.
+ */
 struct AudioSample final {
     AudioSample() = default;
 
@@ -36,13 +39,15 @@ struct AudioSample final {
 
     ~AudioSample();
 
-    // samples per second. E.g. 44100 Hz
+    // Samples per second. E.g. 44100 Hz.
+    // Note that this is the sample rate per channel (e.g. in stereo, each channel would have 44.1kHz sample rate)
     int sampleRate{};
     int channels{};
     // How many audio samples are in this audio frame per channel (total samples divided by channel count)
     uint16_t samples{};
     AudioFormat audioFormat{};
     int64_t pts{};
+    double timebase{};
 
     /**
      * Audio samples can be in an interleaved format (i.e. multiplexed) or in a planar format (using a separate

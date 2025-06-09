@@ -9,6 +9,9 @@ namespace miniui {
 AudioRenderer::AudioRenderer() {
 }
 
+AudioRenderer::AudioRenderer(MediaSynchronizer* mediaSynchronizer) : mMediaSynchronizer(mediaSynchronizer) {
+}
+
 AudioRenderer::~AudioRenderer() {
     if (mDeviceId != 0) {
         SDL_CloseAudioDevice(mDeviceId);
@@ -60,6 +63,7 @@ void AudioRenderer::Configure(AudioConfig& audioConfig) {
     mDesired.callback = AudioRenderer::AudioCallback;
     mDesired.userdata = this;
 
+    // After this call, mObtained will contain the actual SDL_AudioSpec supported by the audio device.
     mDeviceId = SDL_OpenAudioDevice(
         nullptr,
         0,
@@ -86,7 +90,6 @@ void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
     int bytesFilled = 0;
     while (bytesFilled < len) {
         if (!self->mCurrentAudioSample.has_value()) {
-            // std::cout << "No current audio sample, attempting to get audio sample from buffer" << std::endl;
             self->mCurrentAudioSample = self->mAudioSampleBuffer.try_pop_front();
             if (self->mCurrentAudioSample.has_value()) {
                 self->mCurrentAudioSamplePos = 0;
@@ -94,9 +97,14 @@ void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
         }
 
         if (self->mCurrentAudioSample.has_value()) {
-            if (self->mCurrentAudioSample.value().eof) {
-                std::cout << "Received EOF audio sample. Stopping AudioRenderer!" << std::endl;
+            const auto& currentAudioSample = self->mCurrentAudioSample.value();
+            if (currentAudioSample.eof) {
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Received EOF audio sample. Stopping AudioRenderer!" );
 
+                if (self->mMediaSynchronizer) {
+                    // Signal that we're no longer going to update this clock so if anyone's waiting on us, they don't block
+                    self->mMediaSynchronizer->Detach();
+                }
                 // Fill with silence
                 SDL_memset(stream + bytesFilled, 0, len - bytesFilled);
                 self->Stop();
@@ -105,25 +113,34 @@ void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
 
             // Calculate how many bytes to copy: either remaining space in output buffer or remaining bytes in current sample,
             // whichever is smallest.
-            int bytesToFill = std::min(len - bytesFilled, self->mCurrentAudioSample.value().size - self->mCurrentAudioSamplePos);
+            int bytesToFill = std::min(len - bytesFilled, currentAudioSample.size - self->mCurrentAudioSamplePos);
 
-            // Noticed that I'm receiving some audios amples from FFmpeg with size 0. It's usually the last sample in the audio stream.
+            // Noticed that I'm receiving some audio samples from FFmpeg with size 0. It's usually the last sample in the audio stream.
             if (bytesToFill != 0) {
-                // std::cout << "Filling SDL audio buffer. Requested size: " << len << ", bytes filled so far: " << bytesFilled
-                //         << ", will fill " << bytesToFill << " next, after this operation we will have filled: " << bytesFilled + bytesToFill << std::endl;
-                std::memcpy(stream + bytesFilled, self->mCurrentAudioSample.value().data[0] + self->mCurrentAudioSamplePos, bytesToFill);
+                // SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Filling SDL audio buffer. Requested size: %d, bytes filled so far: %d, will fill: %d next"
+                //     ", after this operation we will have filled: %d", len, bytesFilled, bytesToFill, bytesFilled + bytesToFill);
+                std::memcpy(stream + bytesFilled, currentAudioSample.data[0] + self->mCurrentAudioSamplePos, bytesToFill);
                 self->mCurrentAudioSamplePos += bytesToFill;
                 bytesFilled += bytesToFill;
             }
 
-            if (self->mCurrentAudioSamplePos >= self->mCurrentAudioSample.value().size) {
+            if (self->mCurrentAudioSamplePos >= currentAudioSample.size) {
+                if (self->mMediaSynchronizer) {
+                    auto currentSamplePts = (long long) (1000 * currentAudioSample.pts * currentAudioSample.timebase);
+
+                    // SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Setting MediaSynchronizer timestamp in ms. Current time ms: %lld"
+                    //     ", current audio sample pts: %lld",
+                    //     currentTimeMs, currentSamplePts);
+                    self->mMediaSynchronizer->UpdateTimeMs(currentSamplePts);
+                }
+
                 self->mCurrentAudioSample = std::nullopt;
                 self->mCurrentAudioSamplePos = 0;
             }
 
         } else {
-            // std::cout << "Nothing in the buffer, filling buffer with silence. Buffer size: " << len
-            // << ", starting from: " << bytesFilled << ", until: " << len - bytesFilled << std::endl;
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Nothing in the buffer, filling buffer with silence. Buffer size: %d"
+                ", starting from: %d, until: %d", len, bytesFilled, len - bytesFilled);
 
             // Fill with silence if there's nothing in the buffer.
             // TODO: the value of silence depends on the audio format. Generalize this!
@@ -132,6 +149,7 @@ void AudioRenderer::AudioCallback(void* userData, Uint8* stream, int len) {
             SDL_memset(stream + bytesFilled, 0, len - bytesFilled);
             bytesFilled += len - bytesFilled;
         }
+
     }
 }
 

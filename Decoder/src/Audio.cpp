@@ -11,6 +11,7 @@ AudioSample::AudioSample(const AudioSample& other) : sampleRate{other.sampleRate
                                                      samples{other.samples},
                                                      audioFormat{other.audioFormat},
                                                      pts{other.pts},
+                                                     timebase{other.timebase},
                                                      size{other.size},
                                                      eof{other.eof} {
     av_samples_alloc_array_and_samples(
@@ -38,6 +39,7 @@ AudioSample::AudioSample(AudioSample&& other) noexcept : sampleRate{other.sample
                                                          samples{other.samples},
                                                          audioFormat{other.audioFormat},
                                                          pts{other.pts},
+                                                         timebase{other.timebase},
                                                          data{other.data},
                                                          size{other.size},
                                                          eof{other.eof} {
@@ -46,6 +48,7 @@ AudioSample::AudioSample(AudioSample&& other) noexcept : sampleRate{other.sample
     other.samples = 0;
     other.audioFormat = AUDIO_FMT_NONE;
     other.pts = 0;
+    other.timebase = 0;
     other.data = nullptr;
     other.size = 0;
 }
@@ -63,6 +66,7 @@ AudioSample& AudioSample::operator=(const AudioSample& other) {
         samples = other.samples;
         audioFormat = other.audioFormat;
         pts = other.pts;
+        timebase = other.timebase;
         size = other.size;
         eof = other.eof;
 
@@ -103,6 +107,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         samples = other.samples;
         audioFormat = other.audioFormat;
         pts = other.pts;
+        timebase = other.timebase;
         data = other.data;
         size = other.size;
         eof = other.eof;
@@ -112,6 +117,7 @@ AudioSample& AudioSample::operator=(AudioSample&& other) noexcept {
         other.samples = 0;
         other.audioFormat = AUDIO_FMT_NONE;
         other.pts = 0;
+        other.timebase = 0;
         other.data = nullptr;
         other.size = 0;
     }

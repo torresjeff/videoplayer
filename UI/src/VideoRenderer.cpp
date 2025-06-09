@@ -9,7 +9,19 @@
 #include <iostream>
 #include <thread>
 
+#define AV_SYNC_THRESHOLD_MS 16
+#define FRAME_DROP_THRESHOLD_MS 50
+
 miniui::VideoRenderer::VideoRenderer(Window* window) : mWindow(window), mTexture(nullptr) {
+    mRenderer = SDL_CreateRenderer(
+        (SDL_Window*) mWindow->Handle(),
+        -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE
+    );
+}
+
+miniui::VideoRenderer::VideoRenderer(Window* window, MediaSynchronizer* mediaSynchronizer) :
+        mWindow(window), mMediaSynchronizer(mediaSynchronizer), mTexture(nullptr) {
     mRenderer = SDL_CreateRenderer(
         (SDL_Window*) mWindow->Handle(),
         -1,
@@ -33,18 +45,11 @@ void miniui::VideoRenderer::Start() {
 
     std::thread t{
         [this] {
-            // Allow buffering of video samples
-            // TODO: this might cause A/V to become out of sync
-            SDL_Delay(500);
-
-            auto referencePoint = std::chrono::steady_clock::now();
-
             while (mIsRunning.load()) {
-                // TODO: how does blocking here affect the referencePoint variable defined above? Will the steady_clock stop ticking?
                 auto nextVideoSample = mVideoSampleBuffer.pop_front();
 
                 if (nextVideoSample.eof) {
-                    std::cout << "[VideoRenderer] Received EOF. Stopping renderer." << std::endl;
+                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Received EOF. Stopping VideoRenderer.");
                     Stop();
                     return;
                 }
@@ -65,25 +70,38 @@ void miniui::VideoRenderer::Start() {
                     mCurrentTextureHeight = nextVideoSample.height;
                 }
 
+                long long referencePointMs{};
+                if (mMediaSynchronizer) {
+                    referencePointMs = mMediaSynchronizer->GetCurrentTimeMs();
+                } else {
+                    // TODO: fix the path with no media synchronizer
+                    referencePointMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                }
+
                 auto framePtsInMillis = (long long) (1000 * nextVideoSample.pts * nextVideoSample.timebase);
-                auto elapsed = std::chrono::steady_clock::now() - referencePoint;
-                auto elapsedInMillis = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-                // TODO: we should leave a little buffer here since the granularity of ticks could be more than 15 ms
-                if (elapsedInMillis > framePtsInMillis) {
-                    std::cerr << "Too late to present frame. Dropping frame! Frame PTS: " << framePtsInMillis << "ms, elapsed: "
-                        << elapsedInMillis << "ms" << std::endl;
+                // If ptsDiff > 0, frame arrived early, we're going to need to sleep so that we can present it.
+                // If ptsDiff == 0, frame is in perfect sync with the reference point (in this implementation, the reference point is the audio pts).
+                // If ptsDiff < 0, frame arrived late, we can either drop it (if it's too late) or we can choose to present it immediately
+                //    if it's withinin an acceptable threshold
+                auto ptsDiffMs = framePtsInMillis - referencePointMs;
+
+                if (ptsDiffMs < -AV_SYNC_THRESHOLD_MS) {
+                    // The video is way behind, drop the frame!
+                    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Too late to present frame. Dropping frame! Frame PTS %lld ms"
+                        ", reference clock: %lld ms, pts diff: %lld ms", framePtsInMillis, referencePointMs, ptsDiffMs);
                     continue;
                 }
-
-                if (framePtsInMillis > elapsedInMillis) {
-                    // std::cout << "PTS: " << framePtsInMillis << "ms, elapsed: " << elapsedInMillis << "ms, should sleep: " <<
-                    //     framePtsInMillis - elapsedInMillis << "ms" << std::endl;
-
-                    // If pts is in the future, we have to wait until it's time to present the frame
+                if (ptsDiffMs > AV_SYNC_THRESHOLD_MS) {
+                    // The video is early, sleep until it's time to present the frame.
                     // TODO: replace SDL_Delay with SDL_AddTimer so we can simply fire and forget without blocking this thread by sleeping?
-                    SDL_Delay(framePtsInMillis - elapsedInMillis);
+                    //    We would have to call QueueRender once the timer is triggered
+                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Frame arrived early. Frame PTS: %lld, referenceClock (last audio PTS in ms): %lld"
+                        ", sleeping for (ptsDiff): %lld", framePtsInMillis, referencePointMs, ptsDiffMs);
+                    SDL_Delay(ptsDiffMs);
                 }
 
+                // If we're here, we have either slept enough so that we can render the frame, or this frame is within
+                // an acceptable AV sync threshold (so we just render it immediately).
                 QueueRender(std::move(nextVideoSample));
             }
         }

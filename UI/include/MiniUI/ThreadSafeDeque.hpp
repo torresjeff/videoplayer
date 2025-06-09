@@ -94,6 +94,7 @@ public:
         }
         T value = std::move(deque.front());
         deque.pop_front();
+        notFullCv.notify_one();
         return std::move(value);
     }
 
@@ -119,6 +120,7 @@ public:
         }
         T value = std::move(deque.back());
         deque.pop_back();
+        notFullCv.notify_one();
         return std::move(value);
     }
 

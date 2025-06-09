@@ -328,16 +328,45 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
     audioSample.channels = mFormat->channels;
     audioSample.audioFormat = mFormat->audioFormat;
     audioSample.pts = frame->pts;
+    audioSample.timebase = av_q2d(mFormatContext->streams[mAudioStreamIndex]->time_base);
     audioSample.eof = false;
 
+    // The maximum number of samples that could result from the resampling
+    // operation. This is the number of samples internally buffered by the
+    // resampler (SwrContext) + the amount of samples from the new audio
+    // frame scaled by targetSampleRate/sourceSampleRate.
+    // Think about it this way: if my source sample rate and target sample rate
+    // are the same, there will be a 1:1 mapping from the source samples to the
+    // target samples. If my target sample rate is higher than my source sample
+    // rate, there will be more samples after converting than there were originally.
+    // If my target sample rate is lower than my source sample rate, there will
+    // be less samples after converting than there were originally.
+    // Regardless, the amount of samples will be:
+    //     targetNumberOfSamples = sourceNumberOfSamples * targetSampleRate/sourceSampleRate.
+    // The value of maxOutSamples will be used to allocate a large enough
+    // buffer to hold the resampled data, but the resampling operation won't
+    // necessarily fill the entire buffer (i.e. it might store some data internally
+    // for use in a future resampling operation).
     int maxOutSamples = av_rescale_rnd(
+        // The resampler (SwrContext) might have some audio samples buffered
+        // internally from previous operations. swr_get_delay gets the number
+        // of those buffered samples.
+        // Keep in mind that the internally buffered samples of SwrContext are
+        // stored in the source sample rate/format. This is because resampling
+        // is not a simple 1-to-1 conversion of samples. The resampler needs to
+        // see a window of the original audio waveform to create a smooth new
+        // waveform. It cannot do this if the samples are already in the target
+        // format.
         swr_get_delay(mSwrContext, frame->sample_rate) + frame->nb_samples,
         mFormat->sampleRate,
         frame->sample_rate,
         AV_ROUND_UP
     );
 
-    // TODO: transfer ownership instead of copying
+    // TODO: transfer ownership instead of copying -- if we're resampling then it won't be
+    //  posible to transfer ownership because we need to convert it somehow. Perhaps
+    //  transfer ownership only if the target format and the source format are exactly
+    //  the same?
     int ret = av_samples_alloc_array_and_samples(
         &audioSample.data,
         &audioSample.size,
@@ -351,12 +380,21 @@ AudioSample DecoderImpl::CreateAudioSample(const AVFrame* frame) const {
         return audioSample;
     }
 
+    // Invoke the actual resampling operation.
+    // outSamples will contain the resulting number of samples from the resampling operation.
+    // swr_convert will try to process as many samples as it can. However, to process the last
+    // few samples in this chunk of data, it may need the next chunk of audio that hasn't been
+    // provided yet. So it may hold onto the last few input samples in its internal buffer,
+    // waiting for the next call to `swr_convert` again with more data.
     int outSamples = swr_convert(mSwrContext,
         audioSample.data,
         maxOutSamples,
         frame->data,
         frame->nb_samples
     );
+    // TODO: need to flush the buffered sample data by passing NULL instead of frame->data
+    //  and passing 0 instead of frame->nb_samples when we reach EOF, so that any internally
+    //  buffered audio samples are played back.
 
     // There was an error resampling
     if (outSamples < 0) {
